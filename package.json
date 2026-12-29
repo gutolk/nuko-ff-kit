@@ -1,0 +1,22 @@
+{
+  "name": "nuko-ff-kit",
+  "version": "1.0.0",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "Kit de animacao 2.5D em Remotion",
+  "scripts": {
+    "estudio": "remotion studio src/nuko-ff-entry.tsx",
+    "tipos": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.544",
+    "@remotion/fonts": "4.0.544",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "4.0.544"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "typescript": "7.0.2"
+  }
+}

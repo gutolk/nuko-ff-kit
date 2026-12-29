@@ -1,0 +1,10 @@
+import React from 'react';
+import {Composition, registerRoot, staticFile} from 'remotion';
+import {loadFont} from '@remotion/fonts';
+import {Saudade, DUR_SAUDADE} from './videos/nuko-ff/Saudade';
+import {NemClicou, DUR_NEMCLICOU} from './videos/nuko-ff/NemClicou';
+import {Catalogo} from './videos/nuko-ff/Catalogo';
+import {Partida, DUR_PARTIDA} from './videos/nuko-ff/Partida';
+['700', '800'].forEach((w) => loadFont({family: 'Poppins', weight: w, url: staticFile(`fonts/poppins-latin-${w}-normal.woff2`)}));
+const p = {fps: 30, width: 1080, height: 1920};
+registerRoot(() => <><Composition id="Saudade" component={Saudade} durationInFrames={DUR_SAUDADE} {...p} /><Composition id="Partida" component={Partida} durationInFrames={DUR_PARTIDA} {...p} /><Composition id="NemClicou" component={NemClicou} durationInFrames={DUR_NEMCLICOU} {...p} /><Composition id="Catalogo" component={Catalogo} durationInFrames={30} {...p} /></>);

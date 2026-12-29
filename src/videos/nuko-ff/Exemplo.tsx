@@ -1,5 +1,6 @@
 /** Modelo do DIRETOR: 12 s descritos só em dados. Copie, troque os dados e registre em src/nuko-ff-entry.tsx. */
 import React from 'react';
+import {TURMA} from './cria';
 import {duracao, Filme, FilmeF} from './filme';
 
 const filme: FilmeF = {
@@ -15,3 +16,8 @@ const filme: FilmeF = {
 };
 export const DUR_EXEMPLO = duracao(filme);
 export const Exemplo: React.FC = () => <Filme m={filme} />;
+
+/** Modelo da VOLTA NO TEMPO: 8 anos em 5 s e a câmera chega no ano da história. */
+const volta: FilmeF = {cenas: [{seg: 7, volta: {passo: 0.6, chegada: 'o morro', anos: [[2026, TURMA[11], 'praca'], [2025, TURMA[1], 'fabrica'], [2024, TURMA[8], 'campo'], [2023, TURMA[4], 'praca'], [2022, TURMA[13], 'morro'], [2021, TURMA[5], 'fabrica'], [2020, TURMA[10], 'morro']]}}], legendas: [[0, 1.8, 'em que ano *você* entrou?'], [4.2, 7, 'foi *aqui* que tudo parou']]};
+export const DUR_EXEMPLO_VOLTA = duracao(volta);
+export const ExemploVolta: React.FC = () => <Filme m={volta} />;

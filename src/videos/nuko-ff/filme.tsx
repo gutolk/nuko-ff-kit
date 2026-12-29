@@ -9,6 +9,7 @@ import {Cam, Clima, Mundo, Pe} from './mundo';
 import {Acao, K, Rosto, SKINS, Visual} from './cria';
 import {Abate, Ator, Caixa, Cascas, Clarao, Dano, Emblema, FaixaNome, Gelo, Legenda, Poeira, Riscos, SOM, Tarja, Tiro, vai} from './efeitos';
 import {Campo, Fabrica, Morro, Praca} from './praca';
+import {batidasVolta, Volta, VoltaF} from './volta';
 
 export const FPS = 30;
 type Passos<T> = [number, T][];
@@ -23,9 +24,11 @@ export type AtorF = {
 };
 export type TiroF = {s: number; de: string; em: string; dano?: number; derruba?: boolean; lento?: boolean; conta?: string; selo?: string; erra?: boolean};
 export type CenaF = {
+  /** volta no tempo, ano por ano, no lugar da cena normal (volta.tsx). */
+  volta?: VoltaF;
   seg: number; lugar?: 'fabrica' | 'morro' | 'praca' | 'campo'; clima?: Clima; festa?: boolean; placa?: string;
   /** câmera: [segundo, posição]. d = distância (900 perto, 1600 longe); gira/sobe em graus. `segue` = id do ator no centro. */
-  cam: Passos<Cam>; segue?: string; atores?: AtorF[]; tiros?: TiroF[];
+  cam?: Passos<Cam>; segue?: string; atores?: AtorF[]; tiros?: TiroF[];
   gelo?: {s: number; x: number; z?: number; quebra?: number; golpes?: number[]; giro?: number; skin?: 'gelo' | 'rubro'}[];
   fala?: {s: number; ate: number; de: string; texto: string}[]; nome?: {s: number; ate: number; texto: string; cor: [string, string]; borda: string};
   /** capim desfocado na frente da câmera, para dar profundidade. */
@@ -74,7 +77,7 @@ const Palco: React.FC<{c: CenaF}> = ({c}) => {
   const v = (a: AtorF, u: number) => (pos(a, u) - pos(a, u - 1 / FPS));
   const acao = (a: AtorF) => (g: number): Acao => { const u = g / FPS, q = passo<Acao | 'auto'>(a.acao, u, 'auto'); return u > morte(a.id) ? 'voo' : alto(a, u) < -4 ? 'pula' : Math.abs(v(a, u)) > 4 ? 'corre' : q !== 'auto' ? q : a.arma ? 'mira' : 'parado'; };
   const vira = (a: AtorF) => (g: number): 1 | -1 => { const u = Math.min(g / FPS, morte(a.id)); if (a.face) return passo(a.face, u, 1); const w = v(a, u); if (Math.abs(w) > 4) return w > 0 ? 1 : -1; const alvo = tiros.filter((x) => x.de === a.id).find((x) => x.s >= u - 0.3) ?? tiros.find((x) => x.em === a.id && x.s >= u - 0.3), o = atores.find((b) => b.id === (alvo?.de === a.id ? alvo?.em : alvo?.de)) ?? atores.find((b) => b.id !== a.id); return o && pos(o, u) < pos(a, u) ? -1 : 1; };
-  const cam = camera(c.cam, t), cai = tiros.filter((x) => x.derruba), bat = Math.max(0, ...cai.map((x) => solta(t, x.s, 5))), leve = Math.max(0, ...tiros.filter((x) => !x.derruba).map((x) => solta(t, x.s, 3)));
+  const cam = camera(c.cam ?? [[0, {}]], t), cai = tiros.filter((x) => x.derruba), bat = Math.max(0, ...cai.map((x) => solta(t, x.s, 5))), leve = Math.max(0, ...tiros.filter((x) => !x.derruba).map((x) => solta(t, x.s, 3)));
   const seg = atores.find((a) => a.id === c.segue), Lugar = {fabrica: <Fabrica clima={c.clima} festa={c.festa} />, campo: <Campo clima={c.clima} festa={c.festa} />, praca: <Praca clima={c.clima} festa={c.festa} placa={c.placa} />, morro: <Morro />}[c.lugar ?? 'morro'];
   const mao = (a: AtorF, u: number): [number, number] => { const lado = vira(a)(u * FPS), ac = acao(a)(u * FPS); return [pos(a, u) + lado * 145 * (a.s ?? 1), (ac === 'agacha' ? -150 : -200) * (a.s ?? 1) + alto(a, u)]; };
   return (
@@ -110,7 +113,8 @@ const Cena: React.FC<{c: CenaF}> = ({c}) => {
   const f = useCurrentFrame(), r = React.useMemo(() => relogio(c), [c]), S = (s: number, som: string, v = 0.5) => <Sequence key={`${som}${s}`} from={saida(r, s)} durationInFrames={90}><Audio src={staticFile(`nuko/sfx/${som}.wav`)} volume={v} /></Sequence>;
   return (
     <>
-      <Freeze frame={r[Math.min(f, r.length - 1)]}><Palco c={c} /></Freeze>
+      <Freeze frame={r[Math.min(f, r.length - 1)]}>{c.volta ? <Volta v={c.volta} /> : <Palco c={c} />}</Freeze>
+      {c.volta && batidasVolta(c.volta).map((s, i, l) => S(s, i === l.length - 1 ? SOM.sniper : SOM.geloSobe, i === l.length - 1 ? 0.5 : 0.3))}
       {(c.tiros ?? []).filter((k) => k.derruba && k.conta).map((k) => <Abate key={k.s} at={saida(r, k.s)} conta={k.conta} />)}{(c.tiros ?? []).filter((k) => k.selo).map((k) => <Emblema key={k.s} at={saida(r, k.s)} texto={k.selo!} />)}
       {c.nome && f < c.nome.ate * FPS && <FaixaNome at={c.nome.s * FPS} nome={c.nome.texto} cor={c.nome.cor} borda={c.nome.borda} />}{c.tela}
       {(c.tiros ?? []).map((k, i) => <React.Fragment key={i}>{S(k.s - 0.1, k.derruba ? SOM.sniper : SOM.tiro, k.derruba ? 0.55 : 0.42)}{k.derruba && S(k.s, `ff-capa-${1 + (i % 4)}`, 0.8)}{k.lento && S(Math.max(0, k.s - 0.45), 'ff-lento', 0.7)}</React.Fragment>)}

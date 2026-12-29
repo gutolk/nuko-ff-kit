@@ -54,7 +54,12 @@ jobs:
         with:
           path: partes
           merge-multiple: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
       - name: Juntar e publicar
+        timeout-minutes: 6
         env:
           TOKEN: ${{ github.token }}
           PARTES: ${{ needs.parte.result }}
@@ -64,9 +69,9 @@ jobs:
           cat partes/log-*.txt > entrega/log.txt
           R=failure
           if [ "$PARTES" = success ]; then
-            command -v ffmpeg > /dev/null || (sudo apt-get update -q && sudo apt-get install -y -q ffmpeg) > /dev/null 2>&1
+            for i in 1 2 3; do timeout 100 npm ci --no-audit --no-fund > /dev/null 2>&1 && break; done
             for i in 0 1 2 3 4 5; do if [ -f "partes/parte-$i.mp4" ]; then echo "file '$PWD/partes/parte-$i.mp4'"; fi; done > lista.txt
-            ffmpeg -v error -y -f concat -safe 0 -i lista.txt -c copy "entrega/$C.mp4" 2>> entrega/log.txt && R=success
+            timeout 100 npx --no-install remotion ffmpeg -v error -y -f concat -safe 0 -i "$PWD/lista.txt" -c copy "$PWD/entrega/$C.mp4" 2>> entrega/log.txt && R=success
           fi
           echo "resultado: $R  pedido: $(tr -d '\n' < pedido-render.json)  commit: $GITHUB_SHA" >> entrega/log.txt
           cd entrega
@@ -75,5 +80,5 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add .
           git commit -q -m "render: $C ($R)"
-          git push -q --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/renders/$C"
+          timeout 60 git push -q --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/renders/$C"
           [ "$R" = success ]

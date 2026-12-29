@@ -2,6 +2,7 @@
 #
 # Para pedir um vídeo: edite pedido-render.json e envie para a main.
 #   {"composition": "NemClicou", "frames": "0-494"}      ("frames" vazio = vídeo inteiro)
+# O vídeo é feito em 6 partes ao mesmo tempo e depois juntado.
 # Resultado: branch renders/<composição>, com o .mp4 (mudo) e o log.txt. Se quebrar, o erro está no log.txt.
 name: Render
 
@@ -13,57 +14,66 @@ on:
       - "pedido-render.json"
 
 jobs:
-  render:
+  parte:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Renderizar a parte
+        run: |
+          set -o pipefail
+          mkdir -p out
+          (npm ci && node parte.mjs ${{ matrix.n }} 6) 2>&1 | tee out/log-${{ matrix.n }}.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: parte-${{ matrix.n }}
+          path: out
+          retention-days: 1
+
+  juntar:
+    needs: parte
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
-      - name: Ler o pedido
-        run: |
-          mkdir -p out
-          node -e '
-            const fs = require("fs");
-            const p = JSON.parse(fs.readFileSync("pedido-render.json", "utf8"));
-            const c = String(p.composition || ""), f = String(p.frames || "");
-            if (!/^[A-Za-z0-9-]{1,60}$/.test(c)) throw new Error("composition invalida");
-            if (f && !/^[0-9]{1,6}-[0-9]{1,6}$/.test(f)) throw new Error("frames invalido, use 0-494");
-            fs.appendFileSync(process.env.GITHUB_ENV, "COMPOSITION=" + c + "\nFRAMES=" + f + "\n");
-          '
-      - uses: actions/setup-node@v4
-        if: env.COMPOSITION != ''
+      - uses: actions/download-artifact@v4
         with:
-          node-version: 20
-          cache: npm
-      - name: Instalar dependências e o navegador
-        if: env.COMPOSITION != ''
-        run: |
-          set -o pipefail
-          (npm ci && npx remotion browser ensure) 2>&1 | tee out/log.txt
-      - name: Renderizar
-        if: env.COMPOSITION != ''
-        run: |
-          set -o pipefail
-          echo "nucleos: $(nproc)  inicio: $(date -u +%T)" >> out/log.txt
-          FAIXA=()
-          if [ -n "$FRAMES" ]; then FAIXA=("--frames=$FRAMES"); fi
-          npx remotion render src/nuko-ff-entry.tsx "$COMPOSITION" "out/$COMPOSITION.mp4" "${FAIXA[@]}" --muted --concurrency="$(nproc)" --crf=19 2>&1 | tee -a out/log.txt
-          echo "fim: $(date -u +%T)" >> out/log.txt
-      - name: Publicar vídeo e log
-        if: always() && env.COMPOSITION != ''
+          path: partes
+          merge-multiple: true
+      - name: Juntar e publicar
         env:
           TOKEN: ${{ github.token }}
-          SITUACAO: ${{ job.status }}
+          PARTES: ${{ needs.parte.result }}
         run: |
-          echo "resultado: $SITUACAO  pedido: $COMPOSITION $FRAMES  commit: $GITHUB_SHA" >> out/log.txt
-          mkdir entrega
-          cp out/log.txt entrega/
-          if [ -f "out/$COMPOSITION.mp4" ]; then cp "out/$COMPOSITION.mp4" entrega/; fi
+          C=$(node -p 'const c = String(JSON.parse(require("fs").readFileSync("pedido-render.json", "utf8")).composition); if (!/^[A-Za-z0-9-]{1,60}$/.test(c)) throw new Error("composition invalida"); c')
+          mkdir -p entrega
+          cat partes/log-*.txt > entrega/log.txt
+          R=failure
+          if [ "$PARTES" = success ]; then
+            command -v ffmpeg > /dev/null || (sudo apt-get update -q && sudo apt-get install -y -q ffmpeg) > /dev/null 2>&1
+            for i in 0 1 2 3 4 5; do if [ -f "partes/parte-$i.mp4" ]; then echo "file '$PWD/partes/parte-$i.mp4'"; fi; done > lista.txt
+            ffmpeg -v error -y -f concat -safe 0 -i lista.txt -c copy "entrega/$C.mp4" 2>> entrega/log.txt && R=success
+          fi
+          echo "resultado: $R  pedido: $(tr -d '\n' < pedido-render.json)  commit: $GITHUB_SHA" >> entrega/log.txt
           cd entrega
           git init -q -b entrega
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add .
-          git commit -q -m "render: $COMPOSITION $FRAMES ($SITUACAO)"
-          git push -q --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/renders/$COMPOSITION"
+          git commit -q -m "render: $C ($R)"
+          git push -q --force "https://x-access-token:$TOKEN@github.com/$GITHUB_REPOSITORY.git" "HEAD:refs/heads/renders/$C"
+          [ "$R" = success ]

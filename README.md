@@ -12,4 +12,8 @@ Edite `pedido-render.json` e envie para a `main`:
 
 `frames` vazio faz o vídeo inteiro; `"0-89"` faz um trecho. São 6 partes ao mesmo tempo, juntadas no fim. O resultado (mp4 mudo e `log.txt`) sai no branch `renders/<composição>`.
 
+## Criar um vídeo
+
+Use o diretor (`src/videos/nuko-ff/filme.tsx`): a cena é descrita em dados, em segundos, e ele cuida de corrida, tiro, dano, queda, câmera lenta, tremida, letreiro e som. Modelo pronto: `Exemplo.tsx`.
+
 © Todos os direitos reservados. O código está visível, mas não há licença de uso.

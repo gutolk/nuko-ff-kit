@@ -32,15 +32,15 @@ const Placa: React.FC<{t: string; w: number}> = ({t, w}) => <g><path d={`M ${-w 
 
 /** Fileira de plateia num recorte só. `mov` = 'festa' pula, 'parado' respira. */
 export const Fila: React.FC<{x?: number; z: number; y?: number; n: number; passo?: number; s?: number; ini?: number; mov?: 'festa' | 'parado'; filtro?: string; id: string; escuro?: number; pula?: number[]}> = ({x = 0, z, y = 0, n, passo = 190, s = 0.62, ini = 0, mov = 'parado', filtro, id, escuro = 0.82, pula = []}) => {
-  const f = useCurrentFrame(), w = n * passo * s + 300;
-  return (
-    <Pe x={x} z={z} y={y} w={w} h={500} encara={false} filtro={`brightness(${escuro}) saturate(.82) ${filtro && filtro !== 'none' ? filtro : ''}`}>
+  // a torcida se mexe de 3 em 3 quadros: ao fundo não se nota, e o navegador não redesenha tudo a cada quadro
+  const f = Math.floor(useCurrentFrame() / 3) * 3, w = n * passo * s + 300;
+  const gente = React.useMemo(() => (
       <Adesivo id={`fila${id}`} r={2.4}>
         {Array.from({length: n}, (_, i) => { if (pula.includes(i)) return null; const k = (i * 5 + ini) % TURMA.length, festa = mov === 'festa' && (i * 3 + ini) % 4 !== 1;
           return <g key={i} transform={`translate(${(i - (n - 1) / 2) * passo * s} ${(i % 2) * -8}) scale(${s})`}><Cria id={`${id}${i}`} v={TURMA[k]} p={pose(festa ? 'festa' : 'parado', f, i + ini)} f={f} seed={i + ini + 1} face={(i + ini) % 2 ? 1 : -1} rosto={festa ? 'feliz' : 'normal'} /></g>; })}
       </Adesivo>
-    </Pe>
-  );
+  ), [f, n, passo, s, ini, mov, id, pula.join()]);
+  return <Pe x={x} z={z} y={y} w={w} h={500} encara={false} filtro={`brightness(${escuro}) saturate(.82) ${filtro && filtro !== 'none' ? filtro : ''}`}>{gente}</Pe>;
 };
 const Muro: React.FC<{x: number; z: number; w: number; h: number; y?: number; gy?: number; c?: string; filtro?: string}> = ({x, z, w, h, y = 0, gy = 0, c = '#b3a08c', filtro}) => (
   <Pe x={x} z={z} y={y} w={w} h={h} encara={false} gy={gy} filtro={filtro}><rect x={-w / 2} y={-h} width={w} height={h} fill={c} {...o} /><rect x={-w / 2} y={-h} width={w} height={26} fill="#d8c8b2" {...o} />{Array.from({length: Math.floor(w / 260)}, (_, i) => <path key={i} d={`M ${-w / 2 + 130 + i * 260} ${-h + 28} V 0`} stroke="#7f6f60" strokeWidth={5} />)}</Pe>

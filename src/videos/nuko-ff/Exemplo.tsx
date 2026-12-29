@@ -1,6 +1,7 @@
 /** Modelo do DIRETOR: 12 s descritos só em dados. Copie, troque os dados e registre em src/nuko-ff-entry.tsx. */
 import React from 'react';
 import {ELENCO, TURMA} from './cria';
+import {Caixa} from './efeitos';
 import {duracao, Filme, FilmeF} from './filme';
 
 const filme: FilmeF = {
@@ -22,17 +23,21 @@ const volta: FilmeF = {cenas: [{seg: 7, volta: {passo: 0.6, chegada: 'o morro', 
 export const DUR_EXEMPLO_VOLTA = duracao(volta);
 export const ExemploVolta: React.FC = () => <Filme m={volta} />;
 
-/** Modelo do MOMENTO VIVIDO: um X1 famoso visto pelo Liso, que perde justo o lance. O som segue enquanto a imagem trava. Título, narrador na frente e a piada em 10 s. */
+/** Modelo do MOMENTO VIVIDO: um X1 famoso visto pelo Liso no celular, que trava justo no lance. Plano curto, um gesto por plano, e a piada em 10 s. */
+const LISO = {id: 'l', skin: ELENCO.liso, vida: false} as const;
 const vivido: FilmeF = {
   cenas: [
-    {seg: 2.6, lugar: 'morro', cam: [[0, {d: 1330, gira: -14, sobe: 6, y: -175}], [2.6, {d: 1230, gira: 8, sobe: 5, y: -175}]], titulo: {ate: 2.6, linhas: [['BLACK x THURZIN'], ['E TRAVOU', '#ffd23a']]}, narrador: {s: 0, ate: 2.6, esc: 2.1, rosto: [[0, 'feliz']]},
-      atores: [{id: 'a', skin: 'black', x: [[0, -270]], arma: 'ouro', vida: false, s: 1.1}, {id: 'b', skin: 'thurzin', x: [[0, 270]], arma: 'neon', vida: false, s: 1.1}]},
-    {seg: 5, lugar: 'morro', cam: [[0, {d: 1500, gira: 18, sobe: 10}], [2.2, {d: 1300, gira: -10, sobe: 7, y: -60}]],
-      atores: [{id: 'a', skin: 'black', x: [[0, -760], [0.9, -270], [2, -270], [2.4, -200]], pulo: [[2.05, 270]], arma: 'ouro', acao: [[3.2, 'festa']], rosto: [[3.2, 'feliz']]}, {id: 'b', skin: 'thurzin', x: [[0, 760], [1, 250]], acao: [[1.3, 'agacha']], arma: 'neon'}],
-      gelo: [{s: 1.1, x: 120, skin: 'rubro', golpes: [1.6], quebra: 2.4}], tiros: [{s: 1.6, de: 'a', em: 'b', erra: true}, {s: 2.6, de: 'a', em: 'b', derruba: true}], trava: {s: 2.15, ate: 4}, narrador: {s: 2.3, ate: 5, x: 600, rosto: [[0, 'normal'], [2.65, 'susto'], [4.1, 'triste']]}},
-    {seg: 2.4, lugar: 'campo', festa: true, cam: [[0, {d: 1050, gira: 10, sobe: 5}], [2.4, {d: 930, gira: -4, sobe: 5}]], atores: [{id: 'l', skin: ELENCO.liso, x: [[0, 0]], rosto: [[0, 'triste']], vida: false, s: 1.15}]},
+    {seg: 1.9, lugar: 'morro', cam: [[0, {d: 1340, gira: -12, sobe: 6, y: -120}], [1.9, {d: 1210, gira: 7, sobe: 5, y: -125}]], titulo: {ate: 1.9, linhas: [['BLACK x THURZIN'], ['E TRAVOU', '#ffd23a']]}, narrador: {s: 0, ate: 1.9, rosto: [[0, 'feliz']]},
+      atores: [{id: 'a', skin: 'black', x: [[0, -300], [0.5, -250]], acao: [[1.25, 'agacha'], [1.6, 'mira']], arma: 'ouro', vida: false, s: 1.1}, {id: 'b', skin: 'thurzin', x: [[0, 260]], face: [[0, -1]], acao: [[0.4, 'agacha'], [0.9, 'mira']], arma: 'neon', vida: false, s: 1.1}], tiros: [{s: 0.45, de: 'a', em: 'b', erra: true}, {s: 1.3, de: 'b', em: 'a', erra: true}]},
+    {seg: 1.3, lugar: 'quarto', cam: [[0, {d: 760, y: -270, gira: -5, sobe: 2}], [1.3, {d: 620, y: -275, gira: 3, sobe: 2}]], atores: [{...LISO, x: [[0, 0]], arma: 'celular', acao: [[0, 'celular']], rosto: [[0, 'fala']]}]},
+    {seg: 2.9, lugar: 'morro', cam: [[0, {d: 1260, gira: 20, sobe: 9, y: -230}], [1.5, {d: 1060, gira: -8, sobe: 6, y: -260}]],
+      atores: [{id: 'a', skin: 'black', x: [[0, -420], [0.5, -250], [1.3, -250], [1.7, -170]], pulo: [[1.15, 290]], arma: 'ouro'}, {id: 'b', skin: 'thurzin', x: [[0, 330], [0.4, 230]], acao: [[0.6, 'agacha'], [1.3, 'mira']], arma: 'neon'}],
+      gelo: [{s: 0.4, x: 95, skin: 'rubro', golpes: [0.8], quebra: 1.45}], tiros: [{s: 0.8, de: 'a', em: 'b', erra: true}, {s: 9, de: 'a', em: 'b'}], trava: {s: 1.6, ate: 9}},
+    {seg: 1.4, lugar: 'quarto', cam: [[0, {d: 600, y: -265, gira: 4, sobe: 2}], [0.25, {d: 500, y: -270, gira: 0, sobe: 2}], [1.4, {d: 460, y: -270, gira: -3, sobe: 2}]], atores: [{...LISO, x: [[0, 0]], arma: 'celular', acao: [[0, 'sacode']], rosto: [[0, 'susto']]}]},
+    {seg: 1.1, lugar: 'morro', cam: [[0, {d: 1120, gira: -8, sobe: 6, y: -230}], [1.1, {d: 1000, gira: 4, sobe: 5, y: -230}]], atores: [{id: 'a', skin: 'black', x: [[0, -120]], acao: [[0, 'festa']], rosto: [[0, 'feliz']], arma: 'ouro', vida: false}], mundo: <Caixa x={210} at={-20} />},
+    {seg: 1.9, lugar: 'campo', festa: true, cam: [[0, {d: 1000, y: -300, gira: 10, sobe: 5}], [1.9, {d: 720, y: -300, gira: -3, sobe: 4}]], atores: [{...LISO, x: [[0, 0]], z: 60, arma: 'celular', acao: [[0, 'celular']], rosto: [[0, 'triste']], s: 1.1}]},
   ],
-  legendas: [[0, 2.6, 'esperei a *semana* inteira'], [2.6, 4.7, 'vai *começar*'], [5.2, 6.6, 'o que *aconteceu?*'], [7.6, 10, 'todo mundo viu. *menos eu*']],
+  legendas: [[1.9, 3.2, 'esperei a *semana* inteira'], [3.2, 4.8, 'é *agora!*'], [6.1, 7.5, 'não... agora *não!*'], [7.5, 8.6, 'ué, *acabou?*'], [8.6, 10.5, 'todo mundo viu. *menos eu*']],
 };
 export const DUR_EXEMPLO_VIVIDO = duracao(vivido);
 export const ExemploVivido: React.FC = () => <Filme m={vivido} />;

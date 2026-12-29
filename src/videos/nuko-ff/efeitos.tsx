@@ -2,7 +2,7 @@
 import React from 'react';
 import {AbsoluteFill, Easing, interpolate, random, useCurrentFrame} from 'remotion';
 import {Adesivo, Pe, Sombra, useCam, usePosto} from './mundo';
-import {Acao, Cria, K, Rosto, Visual, pose, poseSuave} from './cria';
+import {Item, Acao, Cria, K, Rosto, Visual, pose, poseSuave} from './cria';
 
 const cl = {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'} as const;
 export const vai = (f: number, a: number, b: number, x: number, y: number, e: (n: number) => number = Easing.inOut(Easing.cubic)) => interpolate(f, [a, b], [x, y], {...cl, easing: e});
@@ -13,13 +13,13 @@ export const SOM = {tiro: 'ff-tiro', rajada: 'ff-rajada', doze: 'ff-doze', snipe
 const Vida: React.FC<{v: number; y: number}> = ({v, y}) => { const c = v > 50 ? '#49e06a' : v > 25 ? '#ffc42e' : '#ff4040'; return <g transform={`translate(0 ${y})`}><rect x={-92} y={-20} width={184} height={40} rx={10} fill="#0d0c14" />{[0, 1, 2, 3].map((i) => { const k = Math.max(0, Math.min(1, v / 25 - i)); return <g key={i}><rect x={-82 + i * 42} y={-10} width={38} height={20} rx={3} fill="#3a3846" /><rect x={-82 + i * 42} y={-10} width={38 * k} height={20} rx={3} fill={c} /></g>; })}</g>; };
 
 /** Personagem completo na cena: recorte com borda, sombra no chão, rastro de movimento e barra de vida. */
-export const Ator: React.FC<{id: string; v: Visual; x: number; z?: number; y?: number; s?: number; face?: 1 | -1; faceEm?: (f: number) => 1 | -1; acao: Acao | ((f: number) => Acao); amassa?: number; tomba?: number; tranco?: number; rosto?: Rosto; olha?: [number, number]; seed?: number; arma?: 'ouro' | 'neon'; vida?: number; vel?: number; brilho?: string; filtro?: string; semSombra?: boolean}> = ({id, v, x, z = 0, y = 0, s = 1, face = 1, faceEm, acao: ac, amassa = 0, tomba = 0, tranco = 0, rosto, olha, seed = 1, arma, vida, vel = 0, brilho, filtro, semSombra}) => {
+export const Ator: React.FC<{id: string; v: Visual; x: number; z?: number; y?: number; s?: number; face?: 1 | -1; faceEm?: (f: number) => 1 | -1; acao: Acao | ((f: number) => Acao); amassa?: number; tomba?: number; tranco?: number; rosto?: Rosto; olha?: [number, number]; seed?: number; arma?: Item; vida?: number; vel?: number; brilho?: string; filtro?: string; semSombra?: boolean}> = ({id, v, x, z = 0, y = 0, s = 1, face = 1, faceEm, acao: ac, amassa = 0, tomba = 0, tranco = 0, rosto, olha, seed = 1, arma, vida, vel = 0, brilho, filtro, semSombra}) => {
   const posto = usePosto(), f = useCurrentFrame(), acao = typeof ac === 'function' ? ac(f) : ac, md = faceEm ? [0, 1, 2, 3, 4].reduce((m, i) => m + faceEm(f - i), 0) / 5 : face, lado = (md < 0 ? -1 : 1) as 1 | -1;
   const am = amassa + 0.012 * Math.sin(f / 7 + seed * 2), larg = Math.max(0.16, Math.abs(md));
-  const c = (k: string, df = 0) => {
+  const c = (k: string, df = 0, luz = false) => {
     const q = typeof ac === 'function' ? poseSuave(ac, f - df, seed) : pose(ac, f - df, seed);
     const p = tranco ? {...q, mF: [q.mF[0] - 24 * tranco, q.mF[1] - 16 * tranco] as [number, number], mT: [q.mT[0] - 18 * tranco, q.mT[1] - 8 * tranco] as [number, number], arma: (q.arma ?? 0) - 24 * tranco, inc: (q.inc ?? 0) - 9 * tranco, cab: (q.cab ?? 0) - 7 * tranco} : q;
-    return <g transform={`rotate(${tomba} 0 -130) scale(${larg * (1 + am)} ${1 - am})`}><Cria id={`${id}${k}`} v={v} p={p} f={f} face={lado} rosto={rosto} olha={olha} seed={seed} arma={arma} /></g>;
+    return <g transform={`rotate(${tomba} 0 -130) scale(${larg * (1 + am)} ${1 - am})`}><Cria id={`${id}${k}`} v={v} p={p} f={f} face={lado} rosto={rosto} olha={olha} seed={seed} arma={arma} luz={luz} /></g>;
   };
   const alto = acao === 'agacha' || acao === 'caido' ? -430 : acao === 'deita' ? -230 : -510;
   return (
@@ -27,7 +27,7 @@ export const Ator: React.FC<{id: string; v: Visual; x: number; z?: number; y?: n
       {!semSombra && <div style={{...posto(`translate3d(${x}px,-3px,${z + 6}px) rotateX(90deg) scale(${s * Math.max(0.5, 1 + y / 500)})`, x, z, 1), left: -80, top: -34, width: 160, height: 68, borderRadius: '50%', background: 'radial-gradient(rgba(16,14,34,.62),transparent 70%)'}} />}
       {!semSombra && <Sombra x={x} z={z + 4} s={s} pula={-y}>{c('s')}</Sombra>}
       {Math.abs(vel) > 6 && [3, 2, 1].map((i) => <Pe key={i} x={x - vel * i * 0.75} z={z - i} y={y} s={s} filtro={`blur(${3 + i * 3}px) opacity(${0.42 - i * 0.09})`}>{c(`r${i}`, i)}</Pe>)}
-      <Pe x={x} z={z} y={y} s={s} filtro={filtro}><Adesivo id={`a${id}`} volume brilho={brilho} cor={brilho ?? '#fff'} r={brilho ? 9 : 6}>{c('')}</Adesivo>{vida !== undefined && <Vida v={vida} y={alto} />}</Pe>
+      <Pe x={x} z={z} y={y} s={s} filtro={filtro}><Adesivo id={`a${id}`} brilho={brilho} cor={brilho ?? '#fff'} r={brilho ? 9 : 5}>{c('', 0, true)}</Adesivo>{vida !== undefined && <Vida v={vida} y={alto} />}</Pe>
     </>
   );
 };
@@ -35,7 +35,7 @@ export const Ator: React.FC<{id: string; v: Visual; x: number; z?: number; y?: n
 /** Parede de gelo em 3D: placa grossa com emblema na frente e lateral de gelo. Fica de frente para o eixo x. */
 export const Gelo: React.FC<{x: number; z?: number; at: number; quebra?: number; golpes?: number[]; giro?: number; skin?: 'gelo' | 'rubro'}> = ({x, z = 0, at, quebra = 1e9, golpes = [], giro = 0, skin = 'gelo'}) => {
   const posto = usePosto(), f = useCurrentFrame(), H = 350, W = 300, E = 96; if (f < at) return null;
-  if (f >= quebra) return <Cacos x={x} z={z} at={quebra} />;
+  if (f >= quebra) return <Cacos x={x} z={z} at={quebra} rubro={skin === 'rubro'} />;
   const k = vai(f, at, at + 5, 0.05, 1, salta), u = golpes.filter((g) => f >= g).pop() ?? -99, tr = f - u < 6 ? Math.sin(f * 3) * 9 : 0, n = golpes.filter((g) => f >= g).length;
   const gr = (giro * Math.PI) / 180, base = `translate3d(${x + tr}px,0,${z}px) rotateY(${giro}deg) scale3d(1,${k},1)`, em = (tf: string, dx: number, dz: number) => posto(`${base} ${tf}`, x + dx * Math.cos(gr) + dz * Math.sin(gr), z - dx * Math.sin(gr) + dz * Math.cos(gr));
   const face = (key: string, w: number, tf: string, dx: number, dz: number, el: React.ReactNode) => <div key={key} style={{...em(tf, dx, dz), left: -w / 2, top: -H, width: w, height: H, transformOrigin: `${w / 2}px ${H}px`}}><svg width={w} height={H} viewBox={`${-w / 2} ${-H} ${w} ${H}`} style={{overflow: 'visible'}}>{el}</svg></div>;
@@ -53,13 +53,13 @@ export const Gelo: React.FC<{x: number; z?: number; at: number; quebra?: number;
     </>
   );
 };
-const Cacos: React.FC<{x: number; z: number; at: number}> = ({x, z, at}) => {
+const Cacos: React.FC<{x: number; z: number; at: number; rubro?: boolean}> = ({x, z, at, rubro}) => {
   const f = useCurrentFrame(), t = f - at; if (t > 34) return null; const R = (k: string) => random(`${at}${k}`);
   return (
     <Pe x={x} z={z + 60} w={1200} h={700}>
       {t < 5 && <circle cy={-190} r={90 + t * 60} fill="#fff" opacity={0.75 - t * 0.15} />}
       {Array.from({length: 64}, (_, i) => { const a = R(`a${i}`) * 6.283, v = 8 + R(`v${i}`) * 26, w = 20 + R(`w${i}`) * 46, q = 1 - Math.exp(-t / 7), px = (R(`x${i}`) - 0.5) * 210 + Math.cos(a) * v * q * 8.5, py = Math.min(20 - R(`c${i}`) * 34, -R(`y${i}`) * 330 + Math.sin(a) * v * 0.6 * t - 9 * t + 1.25 * t * t), solo = py > -20;
-        return <path key={i} d={`M ${-w / 2} ${-w * 0.42} L ${w * 0.4} ${-w / 2} L ${w / 2} ${w * 0.36} L ${-w * 0.3} ${w / 2} Z`} transform={`translate(${px} ${py}) rotate(${i * 40 + (solo ? 0 : t * (i % 2 ? 15 : -13))})`} fill={['#f4fdff', '#c8effb', '#8fdcf7', '#1b1e2e'][i % 9 === 4 ? 3 : i % 3]} stroke={K} strokeWidth={5} strokeLinejoin="round" opacity={vai(t, 26, 34, 1, 0)} />; })}
+        return <path key={i} d={`M ${-w / 2} ${-w * 0.42} L ${w * 0.4} ${-w / 2} L ${w / 2} ${w * 0.36} L ${-w * 0.3} ${w / 2} Z`} transform={`translate(${px} ${py}) rotate(${i * 40 + (solo ? 0 : t * (i % 2 ? 15 : -13))})`} fill={(rubro ? ['#ff8f9b', '#d42b42', '#a8182c', '#e8b23a'] : ['#f4fdff', '#c8effb', '#8fdcf7', '#1b1e2e'])[i % 9 === 4 ? 3 : i % 3]} stroke={K} strokeWidth={5} strokeLinejoin="round" opacity={vai(t, 26, 34, 1, 0)} />; })}
       {Array.from({length: 9}, (_, i) => <circle key={i} cx={(i - 4) * 46 * (1 + t * 0.05)} cy={-20 - (i % 3) * 34 - t * 3} r={Math.max(0, 48 - t * 1.7)} fill="#fff" opacity={Math.max(0, 0.65 - t * 0.03)} />)}
     </Pe>
   );
@@ -102,7 +102,7 @@ export const Trava: React.FC<{at: number; ate: number}> = ({at, ate}) => {
   const f = useCurrentFrame(); if (f < at || f >= ate) return null; const ms = Math.min(999, 180 + Math.floor((f - at) / 3) * 210);
   return <svg width={1080} height={1920} style={{position: 'absolute'}}><rect width={1080} height={1920} fill="#0c1024" opacity={0.3} /><g transform="translate(540 300)">{Array.from({length: 10}, (_, i) => <rect key={i} x={-13} y={-116} width={26} height={62} rx={13} fill="#fff" stroke={K} strokeWidth={7} opacity={0.25 + 0.75 * (((i - Math.floor(f / 2)) % 10 + 10) % 10) / 9} transform={`rotate(${i * 36})`} />)}</g><g transform={`translate(${540 + (f % 4 < 2 ? 4 : -4)} 520)`} fontFamily="Poppins" fontWeight={800} textAnchor="middle"><rect x={-190} y={-66} width={380} height={112} rx={24} fill="#e0243a" stroke={K} strokeWidth={11} /><text y={20} fontSize={76} fill="#fff">{ms} ms</text></g></svg>;
 };
-export const Legenda: React.FC<{itens: [number, number, string][]}> = ({itens}) => { const f = useCurrentFrame(), i = itens.find(([a, b]) => f >= a && f < b); if (!i) return null; const k = vai(f, i[0], i[0] + 4, 0.8, 1, salta); return <div style={{position: 'absolute', left: 40, right: 40, top: 1512, textAlign: 'center', transform: `scale(${k})`, fontFamily: 'Poppins', fontWeight: 800, fontSize: 66, lineHeight: 1.15, letterSpacing: -1, color: '#fff', WebkitTextStroke: `16px ${K}`, paintOrder: 'stroke fill', textTransform: 'uppercase'}}>{i[2].split(/(\*[^*]+\*)/).map((p, j) => p.startsWith('*') ? <span key={j} style={{color: '#ffdb3b'}}>{p.slice(1, -1)}</span> : <span key={j}>{p}</span>)}</div>; };
+export const Legenda: React.FC<{itens: [number, number, string][]; y?: (f: number) => number}> = ({itens, y}) => { const f = useCurrentFrame(), i = itens.find(([a, b]) => f >= a && f < b); if (!i) return null; const k = vai(f, i[0], i[0] + 4, 0.8, 1, salta); return <div style={{position: 'absolute', left: 40, right: 40, top: y ? y(f) : 1512, textAlign: 'center', transform: `scale(${k})`, fontFamily: 'Poppins', fontWeight: 800, fontSize: 66, lineHeight: 1.15, letterSpacing: -1, color: '#fff', WebkitTextStroke: `16px ${K}`, paintOrder: 'stroke fill', textTransform: 'uppercase'}}>{i[2].split(/(\*[^*]+\*)/).map((p, j) => p.startsWith('*') ? <span key={j} style={{color: '#ffdb3b'}}>{p.slice(1, -1)}</span> : <span key={j}>{p}</span>)}</div>; };
 export const Clarao: React.FC<{at: number; dur?: number; cor?: string}> = ({at, dur = 6, cor = '#fff'}) => { const f = useCurrentFrame(); return f < at || f > at + dur ? null : <AbsoluteFill style={{background: cor, opacity: 0.62 * (1 - (f - at) / dur)}} />; };
 /** Caveira com mira: selo de capa com contador (1/4, 2/4...). Desenho nosso. */
 export const Abate: React.FC<{at: number; dur?: number; conta?: string}> = ({at, dur = 30, conta}) => {

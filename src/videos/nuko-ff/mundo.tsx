@@ -65,7 +65,7 @@ const Pelicula: React.FC<{clima: Clima}> = ({clima}) => {
   const f = useCurrentFrame();
   return (
     <>
-      {clima !== 'chuva' && <AbsoluteFill style={{background: `radial-gradient(900px 620px at ${22 + 6 * Math.sin(f / 40)}% 30%, ${clima === 'dia' ? 'rgba(255,248,214,.42)' : 'rgba(255,190,130,.5)'}, transparent 70%)`, mixBlendMode: 'screen'}} />}
+      {clima !== 'chuva' && <AbsoluteFill style={{background: `radial-gradient(900px 620px at ${22 + 6 * Math.sin(f / 40)}% 30%, ${clima === 'dia' ? 'rgba(255,248,214,.24)' : 'rgba(255,190,130,.5)'}, transparent 70%)`, mixBlendMode: 'screen'}} />}
       <AbsoluteFill style={{background: `radial-gradient(1000px 1420px at 50% 47%, transparent 52%, ${clima === 'chuva' ? 'rgba(6,6,22,.8)' : clima === 'tarde' ? 'rgba(52,12,56,.62)' : 'rgba(10,22,58,.5)'} 118%)`}} />
     </>
   );
@@ -91,25 +91,24 @@ export const Sombra: React.FC<{x: number; z: number; s?: number; k?: number; pul
     <svg width={700} height={850} viewBox="-350 -760 700 850" style={{overflow: 'visible', filter: 'brightness(0) blur(7px)', opacity: k}}>{children}</svg>
   </div>
 );
-/** Relevo tirado do próprio desenho: o traço escuro é o vale e cada cor é um morro, então cada peça ganha luz em cima à esquerda, sombra embaixo e brilho. */
-const Volume: React.FC = () => (
-  <>
-    <feColorMatrix in="SourceGraphic" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  3 3 3 0 -1.25" result="m" />
-    <feGaussianBlur in="m" stdDeviation="10" result="alt" />
-    <feDiffuseLighting in="alt" surfaceScale="17" diffuseConstant="1.28" lightingColor="#fff6e8" result="luz"><feDistantLight azimuth="238" elevation="52" /></feDiffuseLighting>
-    <feBlend in="SourceGraphic" in2="luz" mode="multiply" result="so" />
-    <feGaussianBlur in="m" stdDeviation="5" result="alt2" />
-    <feSpecularLighting in="alt2" surfaceScale="9" specularConstant="0.5" specularExponent="24" lightingColor="#ffffff" result="esp"><feDistantLight azimuth="238" elevation="46" /></feSpecularLighting>
-    <feComposite in="so" in2="esp" operator="arithmetic" k1="0" k2="1" k3="0.75" k4="0" result="som" />
-    <feComposite in="som" in2="SourceAlpha" operator="in" result="vol" />
-  </>
+/** Luz de desenho: sombra macia embaixo à direita e um fio de luz em cima à esquerda. Segue só o contorno da peça, então rosto e roupa continuam limpos. */
+export const Luz: React.FC<{id: string; k?: number; children: React.ReactNode}> = ({id, k = 1, children}) => (
+  <g>
+    <defs><filter id={id} x="-15%" y="-15%" width="130%" height="130%" colorInterpolationFilters="sRGB">
+      <feOffset in="SourceAlpha" dx={-20 * k} dy={-17 * k} result="q" /><feGaussianBlur in="q" stdDeviation={9 * k} result="q1" /><feComposite in="SourceAlpha" in2="q1" operator="out" result="q2" />
+      <feFlood floodColor="#2a1248" floodOpacity="0.5" /><feComposite in2="q2" operator="in" result="som" />
+      <feOffset in="SourceAlpha" dx={9 * k} dy={11 * k} result="p" /><feGaussianBlur in="p" stdDeviation={4 * k} result="p1" /><feComposite in="SourceAlpha" in2="p1" operator="out" result="p2" />
+      <feFlood floodColor="#fff4d8" floodOpacity="0.3" /><feComposite in2="p2" operator="in" result="cla" />
+      <feMerge><feMergeNode in="SourceGraphic" /><feMergeNode in="som" /><feMergeNode in="cla" /></feMerge>
+    </filter></defs>
+    <g filter={`url(#${id})`}>{children}</g>
+  </g>
 );
-/** Contorno branco de adesivo. Envolva o personagem. `brilho` = halo de neon. `volume` = luz e sombra em cada peça (cabelo, roupa, chapéu), como boneco de verdade. */
-export const Adesivo: React.FC<{id: string; r?: number; cor?: string; brilho?: string; volume?: boolean; children: React.ReactNode}> = ({id, r = 6, cor = '#fff', brilho, volume, children}) => (
+/** Contorno branco de adesivo. Envolva o personagem. `brilho` = halo de neon. */
+export const Adesivo: React.FC<{id: string; r?: number; cor?: string; brilho?: string; children: React.ReactNode}> = ({id, r = 6, cor = '#fff', brilho, children}) => (
   <g>
     <defs>
-      <filter id={id} x="-20%" y="-20%" width="140%" height="140%" colorInterpolationFilters={volume ? 'sRGB' : undefined}>
-        {volume && <Volume />}
+      <filter id={id} x="-20%" y="-20%" width="140%" height="140%">
         <feMorphology in="SourceAlpha" operator="dilate" radius={r} result="a" />
         <feGaussianBlur in="a" stdDeviation="1.1" result="a1" />
         <feComponentTransfer in="a1" result="a2"><feFuncA type="linear" slope="4" intercept="-1.4" /></feComponentTransfer>
@@ -122,7 +121,7 @@ export const Adesivo: React.FC<{id: string; r?: number; cor?: string; brilho?: s
           {brilho && <feMergeNode in="h" />}
           {brilho && <feMergeNode in="h" />}
           <feMergeNode in="b" />
-          <feMergeNode in={volume ? 'vol' : 'SourceGraphic'} />
+          <feMergeNode in="SourceGraphic" />
         </feMerge>
       </filter>
     </defs>

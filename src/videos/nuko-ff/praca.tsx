@@ -114,7 +114,23 @@ export const Morro: React.FC = () => (
     <Pe x={100} z={-1500} w={4000} h={900} encara={false}><path d="M -2200 80 Q -1300 -520 -400 -250 Q 500 -640 1300 -210 Q 1800 -330 2300 80 Z" fill="#c9a653" {...o} /><path d="M -1300 -190 q 60 -40 120 0 M -200 -250 q 60 -40 120 0 M 500 -300 q 60 -40 120 0 M 1000 -170 q 60 -40 120 0" fill="none" stroke="#a07f38" strokeWidth={12} strokeLinecap="round" /></Pe>
     {[[-1500, -1250, 1.5], [-820, -1050, 1.2], [1250, -1150, 1.5], [1700, -900, 1.3]].map(([x, z, s], i) => <Pe key={i} x={x} z={z} s={s} w={500} h={640}><Palmeira /></Pe>)}
     {[[-1150, -900, 1.4], [820, -1000, 1.6], [240, -1300, 1.3]].map(([x, z, s], i) => <Pe key={`p${i}`} x={x} z={z} s={s} w={320} h={640}><Pinheiro /></Pe>)}
+    <Pe x={330} z={-1080} w={800} h={600}><g transform="scale(.86)"><Casa w={560} h={210} parede="#b9743f" teto="#d9532f" /><rect x={-42} y={-128} width={84} height={128} fill="#6b4024" {...o} /></g></Pe>
     {[[-620, -620, 1], [760, -560, 1.25]].map(([x, z, s], i) => <Pe key={`q${i}`} x={x} z={z} s={s} w={500} h={300}><Pedra /></Pe>)}
     {Array.from({length: 46}, (_, i) => { const x = ((i * 733) % 3000) - 1500, z = ((i * 419) % 1700) - 1100; return Math.abs(x) < 520 && Math.abs(z) < 130 ? null : <Pe key={`c${i}`} x={x} z={z} w={120} h={90} s={0.8 + (i % 4) * 0.2}><path d="M -34 0 Q -30 -40 -46 -56 Q -14 -40 -10 -8 Q -6 -56 6 -76 Q 10 -40 12 -8 Q 22 -40 44 -50 Q 30 -26 32 0 Z" fill={i % 2 ? '#b8933f' : '#d4b257'} stroke="#7d6226" strokeWidth={4} /></Pe>; })}
   </>
 );
+/** Quarto do jogador, à noite: é de onde ele assiste. Para closes, com a câmera a 560-760 de distância. */
+export const Quarto: React.FC = () => {
+  const f = useCurrentFrame(), pisca = 0.75 + 0.25 * Math.sin(f / 9);
+  return (
+    <>
+      <Chao tex="laje" z0={-900} z1={1200}><div style={{position: 'absolute', inset: 0, background: 'repeating-linear-gradient(90deg,#7a4a2c 0 150px,#5e3720 150px 158px,#85532f 158px 308px,#5e3720 308px 316px)'}} /><div style={{position: 'absolute', left: 2100, top: 560, width: 1000, height: 760, borderRadius: '50%', background: '#2fb7d6', border: '34px solid #8fe6f5'}} /></Chao>
+      <Pe x={0} z={-520} w={3600} h={1700} encara={false}><defs><linearGradient id="qp" x1="0" y1="0" x2="1" y2="0"><stop stopColor="#4a2f86" /><stop offset=".5" stopColor="#5f3fa6" /><stop offset="1" stopColor="#2f5fa8" /></linearGradient></defs>
+        <rect x={-1800} y={-1700} width={3600} height={1700} fill="url(#qp)" />{Array.from({length: 18}, (_, i) => <path key={i} d={`M ${-1700 + i * 200} -1700 V 0`} stroke="#fff" strokeWidth={5} opacity={0.05} />)}
+        <path d="M -1800 -905 H 1800" stroke="#7fe3ff" strokeWidth={34} opacity={0.22 * pisca} /><path d="M -1800 -905 H 1800" stroke="#c9f6ff" strokeWidth={11} opacity={pisca} />
+        <g {...o}><rect x={210} y={-800} width={330} height={360} rx={10} fill="#efe3cf" /><rect x={234} y={-776} width={282} height={312} fill="#141b46" /><circle cx={440} cy={-690} r={42} fill="#fff3c4" stroke="none" />{[[280, -730], [330, -640], [480, -560], [290, -540]].map(([x, y]) => <circle key={x} cx={x} cy={y} r={5} fill="#fff" stroke="none" />)}<path d="M 375 -776 V -464 M 234 -620 H 516" strokeWidth={10} /></g>
+        <g {...o}><rect x={-590} y={-820} width={270} height={360} fill="#ffc42e" /><rect x={-570} y={-800} width={230} height={320} fill="#1d1b28" /><path d="M -440 -760 L -510 -630 H -462 L -486 -520 L -392 -668 H -444 L -416 -760 Z" fill="#ffc42e" /></g>
+        <g {...o}><rect x={-720} y={-190} width={1440} height={190} rx={20} fill="#8a5636" /><rect x={-690} y={-290} width={1380} height={130} rx={44} fill="#d8343f" /><rect x={-660} y={-370} width={360} height={150} rx={54} fill="#fbfaf6" /></g></Pe>
+    </>
+  );
+};

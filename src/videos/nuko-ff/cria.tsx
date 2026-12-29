@@ -1,5 +1,6 @@
 /** Personagem de recorte. Proporções medidas no estilo de referência: cabeça = 47% da altura, olhos grandes e juntos, corpo pequeno, membros finos. Elenco e roupas são nossos. */
 import React from 'react';
+import {Luz} from './mundo';
 
 export const K = '#1d1826';
 type Pt = [number, number];
@@ -12,7 +13,7 @@ export type Visual = {
 };
 export type Pose = {mF: Pt; mT: Pt; pF: Pt; pT: Pt; dy?: number; dx?: number; inc?: number; cab?: number; arma?: number; gira?: number; cy?: number};
 export type Rosto = 'normal' | 'feliz' | 'bravo' | 'susto' | 'triste' | 'convencido' | 'fala';
-export type Acao = 'parado' | 'corre' | 'mira' | 'acena' | 'agacha' | 'deita' | 'caido' | 'estende' | 'festa' | 'tranca' | 'voo' | 'pula';
+export type Acao = 'parado' | 'corre' | 'mira' | 'acena' | 'agacha' | 'deita' | 'caido' | 'estende' | 'festa' | 'tranca' | 'voo' | 'pula' | 'celular' | 'sacode';
 
 export const pose = (n: Acao, t: number, seed = 1): Pose => {
   const r = Math.sin((t + seed * 13) / 7), a = t * 0.62 + seed;
@@ -24,6 +25,8 @@ export const pose = (n: Acao, t: number, seed = 1): Pose => {
   if (n === 'caido') return {mF: [74, -70], mT: [-72, -40], pF: [64, -4], pT: [-52, 0], dy: 62 + r * 2, inc: 6, cab: 8 + r * 2};
   if (n === 'acena') return {...base, mT: [-70, -136], mF: [116, -262 + Math.sin(t / 3) * 16], cab: 3 + r * 2};
   if (n === 'estende') return {...base, mF: [128, -178 + r * 3], inc: 6};
+  if (n === 'celular') return {...base, mF: [44, -128 + r * 2], mT: [-14, -122 + r * 2], cab: 4 + r * 2.4, arma: 0, inc: 2 + r};
+  if (n === 'sacode') { const s = Math.sin(t * 1.5); return {...base, mF: [48 + s * 16, -132 - Math.abs(s) * 14], mT: [-10 + s * 16, -126 - Math.abs(s) * 14], cab: s * 5, dy: -Math.abs(s) * 7, arma: s * 13}; }
   if (n === 'tranca') return {...base, mF: [72, -148], mT: [30, -150], arma: -58};
   if (n === 'voo') return {mF: [118, -226 + r * 9], mT: [-118, -226 - r * 9], pF: [66, -6 + r * 6], pT: [-66, -6 - r * 6], cab: r * 3};
   if (n === 'pula') return {mF: [102, -190], mT: [64, -172], pF: [54, -52], pT: [-30, -14], inc: 12, cab: -3, arma: 6};
@@ -53,9 +56,12 @@ const o = {stroke: K, strokeWidth: 6, strokeLinejoin: 'round' as const, strokeLi
 const CAB = 'M -94 -306 C -100 -386 -62 -410 0 -410 C 62 -410 100 -386 94 -306 C 92 -238 62 -208 0 -208 C -62 -208 -92 -238 -94 -306 Z';
 
 /** Arma estilizada de jogo, desenho nosso. */
-export const Arma: React.FC<{tipo?: 'ouro' | 'neon'; ang?: number}> = ({tipo = 'ouro', ang = 0}) => (
+export type Item = 'ouro' | 'neon' | 'celular';
+export const Arma: React.FC<{tipo?: Item; ang?: number}> = ({tipo = 'ouro', ang = 0}) => (
   <g transform={`rotate(${ang})`} {...o} strokeWidth={5}>
-    {tipo === 'ouro' ? (
+    {tipo === 'celular' ? (
+      <g transform="translate(-34 4) scale(.86)"><rect x={-34} y={-62} width={68} height={122} rx={13} fill="#2b2f49" /><rect x={-26} y={-54} width={26} height={32} rx={8} fill="#12101c" strokeWidth={4} /><circle cx={-13} cy={-45} r={5} fill="#59d8ff" stroke="none" /><circle cx={-13} cy={-31} r={5} fill="#59d8ff" stroke="none" /><path d="M 22 -46 V 44" stroke="#5b6290" strokeWidth={6} /></g>
+    ) : tipo === 'ouro' ? (
       <>
         <path d="M -58 -16 L -22 -20 L -22 6 L -58 12 Z" fill="#c98a12" /><path d="M -26 -26 L 62 -26 L 70 -18 L 70 2 L -26 6 Z" fill="#ffc42e" /><path d="M 70 -18 H 104 V -6 H 70 Z" fill="#8d5f0c" />
         <path d="M -8 4 L 12 4 L 6 34 L -14 34 Z" fill="#8d5f0c" /><path d="M 26 2 L 46 2 L 42 40 L 24 36 Z" fill="#ffc42e" /><path d="M -18 -18 H 56" stroke="#fff3b8" strokeWidth={6} />
@@ -135,9 +141,10 @@ const Cabeca: React.FC<{v: Visual; rosto: Rosto; olha: Pt; f: number; seed: numb
   );
 };
 
-export const Cria: React.FC<{v: Visual; p: Pose; face?: 1 | -1; rosto?: Rosto; olha?: Pt; f: number; seed?: number; arma?: 'ouro' | 'neon'; id: string}> = ({v, p, face = 1, rosto = 'normal', olha = [0, 0], f, seed = 1, arma, id}) => {
+export const Cria: React.FC<{v: Visual; p: Pose; face?: 1 | -1; rosto?: Rosto; olha?: Pt; f: number; seed?: number; arma?: Item; id: string; luz?: boolean}> = ({v, p, face = 1, rosto = 'normal', olha = [0, 0], f, seed = 1, arma, id, luz}) => {
   const {dx = 0, dy = 0, inc = 0, cab = 0} = p, q = (x: number, y: number): Pt => [x + dx, y + dy], manga = v.manga ?? v.blusa;
   const mF: Pt = [p.mF[0] + dx, p.mF[1] + dy], mT: Pt = [p.mT[0] + dx, p.mT[1] + dy];
+  const L = (k: string, el: React.ReactNode, n = 1) => (luz ? <Luz id={`l${k}${id}`} k={n}>{el}</Luz> : el);
   const mao = (m: Pt) => <circle cx={m[0]} cy={m[1]} r={16} fill={v.luva ?? v.pele} {...o} strokeWidth={5.5} />;
   const forma = 'M -20 -24 Q 8 -36 27 -16 Q 35 -1 24 0 L -20 0 Z', liso = v.pe === 'chinelo' || v.pe === 'descalco';
   const pe = (b: Pt) => <g transform={`translate(${b[0]} ${b[1]})`}><path d={forma} fill={liso ? v.pele : v.sapato ?? '#e9e7ef'} {...o} />{v.pe === 'chinelo' && <><path d="M -24 -1 H 32" stroke={v.sapato ?? '#59d8ff'} strokeWidth={9} strokeLinecap="round" /><path d="M -2 -25 L 17 -7" stroke={v.sapato ?? '#59d8ff'} strokeWidth={6} strokeLinecap="round" /></>}{!liso && <><path d="M -17 -4 H 24" stroke="#fff" strokeWidth={5} opacity={0.75} /><path d="M 2 -25 L 9 -14 M 9 -26 L 16 -15" stroke="#fff" strokeWidth={4} strokeLinecap="round" opacity={0.8} /></>}</g>;
@@ -151,7 +158,7 @@ export const Cria: React.FC<{v: Visual; p: Pose; face?: 1 | -1; rosto?: Rosto; o
       <Membro a={q(20, -98)} b={[p.pF[0], p.pF[1] - 18]} L={41} lado={-1} w={34} c={v.calcaF ?? v.calca} faixa={v.faixaCalca ?? v.neon} />{pe(p.pF)}
       <g transform={`rotate(${inc} 0 -90)`}>
         <g transform={`translate(${dx} ${dy})`}>
-          <path d="M -44 -222 Q 0 -232 44 -222 Q 56 -170 52 -92 Q 0 -80 -52 -92 Q -56 -170 -44 -222 Z" fill={v.blusa} {...o} />
+          {L('t', <path d="M -44 -222 Q 0 -232 44 -222 Q 56 -170 52 -92 Q 0 -80 -52 -92 Q -56 -170 -44 -222 Z" fill={v.blusa} {...o} />, 0.6)}
           <path d="M -44 -222 Q -56 -170 -52 -92 Q -34 -88 -24 -87 Q -34 -160 -22 -226 Z" fill="#000" opacity={0.15} />
           <path d="M -48 -104 Q 0 -92 48 -104" fill="none" stroke={v.detalhe ?? '#000'} strokeWidth={8} opacity={v.detalhe ? 1 : 0.25} />
           {v.tatuagem && <path d="M -32 -204 Q -10 -178 -2 -204 M 6 -204 Q 16 -178 40 -204 M -34 -182 L -16 -164 L -34 -150 M 40 -182 L 22 -164 L 40 -150 M 3 -186 V -128 M -12 -146 L 3 -128 L 18 -146" fill="none" stroke={v.tatuagem} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round" />}
@@ -166,7 +173,7 @@ export const Cria: React.FC<{v: Visual; p: Pose; face?: 1 | -1; rosto?: Rosto; o
             {v.emblema === 'caveira' && <><path d="M -17 -4 Q -17 -22 0 -22 Q 17 -22 17 -4 L 10 6 V 16 H -10 V 6 Z" /><circle cx={-7} cy={-4} r={4} fill={K} /><circle cx={7} cy={-4} r={4} fill={K} /></>}
           </g>
         </g>
-        <g transform={`translate(${dx} ${dy}) rotate(${cab} 0 -212)`}><Cabeca {...{v, rosto, olha, f, seed, id}} /></g>
+        <g transform={`translate(${dx} ${dy}) rotate(${cab} 0 -212)`}>{luz && <path d="M -47 -214 Q 0 -168 47 -214 Z" fill="#1a0f33" opacity={0.38} />}{L('c', <Cabeca {...{v, rosto, olha, f, seed, id}} />)}</g>
         {arma && <g transform={`translate(${mF[0] + 6} ${mF[1] - 8})`}><Arma tipo={arma} ang={p.arma ?? 0} /></g>}
         <Membro a={q(38, -198)} b={mF} L={48} lado={p.mF[1] < -205 ? 1 : -1} w={27} c={manga} faixa={v.neon} />{mao(mF)}
       </g>

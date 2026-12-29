@@ -6,9 +6,9 @@
 import React from 'react';
 import {AbsoluteFill, Audio, Freeze, Sequence, staticFile, useCurrentFrame} from 'remotion';
 import {Adesivo, Cam, Clima, Mundo, Pe} from './mundo';
-import {Acao, Cria, ELENCO, K, pose, poseSuave, Rosto, SKINS, Visual} from './cria';
+import {Acao, Cria, Item, ELENCO, K, pose, poseSuave, Rosto, SKINS, Visual} from './cria';
 import {Abate, Ator, Caixa, Cascas, Clarao, Dano, Emblema, FaixaNome, Gelo, Legenda, Poeira, Riscos, SOM, Tarja, Tiro, Titulo, Trava, vai} from './efeitos';
-import {Campo, Fabrica, Morro, Praca} from './praca';
+import {Campo, Fabrica, Morro, Praca, Quarto} from './praca';
 import {batidasVolta, Volta, VoltaF} from './volta';
 
 export const FPS = 30;
@@ -20,18 +20,18 @@ export type AtorF = {
   /** pulo: [segundo, altura]. */
   pulo?: [number, number][];
   /** ação a partir do segundo. Sem isso: corre quando anda, mira se tem arma, senão fica parado. */
-  acao?: Passos<Acao | 'auto'>; rosto?: Passos<Rosto>; face?: Passos<1 | -1>; arma?: 'ouro' | 'neon'; vida?: boolean; some?: number; brilho?: string;
+  acao?: Passos<Acao | 'auto'>; rosto?: Passos<Rosto>; face?: Passos<1 | -1>; arma?: Item; vida?: boolean; some?: number; brilho?: string;
 };
 export type TiroF = {s: number; de: string; em: string; dano?: number; derruba?: boolean; lento?: boolean; conta?: string; selo?: string; erra?: boolean};
 export type CenaF = {
   /** volta no tempo, ano por ano, no lugar da cena normal (volta.tsx). */
   volta?: VoltaF;
-  seg: number; lugar?: 'fabrica' | 'morro' | 'praca' | 'campo'; clima?: Clima; festa?: boolean; placa?: string;
+  seg: number; lugar?: 'fabrica' | 'morro' | 'praca' | 'campo' | 'quarto'; clima?: Clima; festa?: boolean; placa?: string;
   /** câmera: [segundo, posição]. d = distância (900 perto, 1600 longe); gira/sobe em graus. `segue` = id do ator no centro. */
   cam?: Passos<Cam>; segue?: string; atores?: AtorF[]; tiros?: TiroF[];
   gelo?: {s: number; x: number; z?: number; quebra?: number; golpes?: number[]; giro?: number; skin?: 'gelo' | 'rubro'}[];
   fala?: {s: number; ate: number; de: string; texto: string}[]; nome?: {s: number; ate: number; texto: string; cor: [string, string]; borda: string};
-  /** quem viveu o momento, em primeiro plano, na frente da cena (busto grande embaixo). É sempre o mesmo personagem do canal: `liso` por padrão. Tempo do filme. */
+  /** quem viveu o momento, no canto de baixo, cortado no peito, com o celular na mão. É sempre o mesmo personagem do canal: `liso` por padrão. Tempo da cena. Use em planos de até 2 s; depois corte para ele de verdade (lugar 'quarto'). */
   narrador?: {s: number; ate: number; skin?: Visual; x?: number; esc?: number; acao?: Passos<Acao>; rosto?: Passos<Rosto>; olha?: [number, number]};
   /** título de capa no alto, desde o quadro 0: [[texto, cor], …]. */
   titulo?: {ate: number; linhas: [string, string?][]};
@@ -78,8 +78,8 @@ const Frente: React.FC = () => { const f = useCurrentFrame(); return <svg width=
 /** O personagem do canal dentro do momento: busto em primeiro plano, olhando para o lance. */
 const NaFrente: React.FC<{n: NonNullable<CenaF['narrador']>}> = ({n}) => {
   const f = useCurrentFrame(), a = n.s * FPS, b = n.ate * FPS; if (f < a || f >= b) return null;
-  const k = n.s === 0 ? 0 : vai(f, a, a + 7, 1, 0), e = n.esc ?? 2.2, t = f / FPS, troca = Math.max(0, ...(n.rosto ?? []).filter(([s]) => s > 0).map(([s]) => solta(t, s, 4))), ros = passo(n.rosto, t, 'normal' as Rosto);
-  return <svg width={1080} height={1920} style={{position: 'absolute'}}><g transform={`translate(${n.x ?? 540} ${1496 + 208 * e + 900 * k - 46 * troca}) scale(${e * (1 - 0.05 * troca)} ${e * (1 + 0.09 * troca)}) rotate(${Math.sin(f / 11) * 1.2 + (ros === 'susto' ? Math.sin(f * 1.9) * 0.9 : 0)})`}><Adesivo id="nafrente" volume r={5}><Cria id="nafrente" v={n.skin ?? ELENCO.liso} p={n.acao ? poseSuave((g) => passo(n.acao, g / FPS, 'parado' as Acao), f, 3) : pose('parado', f, 3)} f={f} rosto={ros} olha={n.olha ?? [0, -0.8]} seed={3} /></Adesivo></g></svg>;
+  const k = n.s === 0 ? 0 : vai(f, a, a + 7, 1, 0), e = n.esc ?? 2.1, t = f / FPS, troca = Math.max(0, ...(n.rosto ?? []).filter(([s]) => s > 0).map(([s]) => solta(t, s, 4))), ros = passo(n.rosto, t, 'normal' as Rosto);
+  return <svg width={1080} height={1920} style={{position: 'absolute'}}><g transform={`translate(${n.x ?? 300} ${1620 + 200 * e + 900 * k - 46 * troca - 9 * Math.abs(Math.sin(f / 6))}) scale(${e * (1 - 0.05 * troca)} ${e * (1 + 0.09 * troca)}) rotate(${2 + Math.sin(f / 9) * 2.2 + (ros === 'susto' ? Math.sin(f * 1.9) * 0.9 : 0)})`}><Adesivo id="nafrente" r={3.5}><Cria id="nafrente" luz arma="celular" v={n.skin ?? ELENCO.liso} p={n.acao ? poseSuave((g) => passo(n.acao, g / FPS, 'parado' as Acao), f, 3) : pose('celular', f, 3)} f={f} rosto={ros} olha={n.olha ?? [0.7, -0.75]} seed={3} /></Adesivo></g></svg>;
 };
 
 const Palco: React.FC<{c: CenaF}> = ({c}) => {
@@ -89,9 +89,9 @@ const Palco: React.FC<{c: CenaF}> = ({c}) => {
   const alto = (a: AtorF, u: number) => (a.pulo ?? []).reduce((y, [s, h]) => (u > s && u < s + 0.9 ? -h * Math.sin(((u - s) / 0.9) * Math.PI) : y), 0);
   const v = (a: AtorF, u: number) => (pos(a, u) - pos(a, u - 1 / FPS));
   const acao = (a: AtorF) => (g: number): Acao => { const u = g / FPS, q = passo<Acao | 'auto'>(a.acao, u, 'auto'); return u > morte(a.id) ? 'voo' : alto(a, u) < -4 ? 'pula' : Math.abs(v(a, u)) > 4 ? 'corre' : q !== 'auto' ? q : a.arma ? 'mira' : 'parado'; };
-  const vira = (a: AtorF) => (g: number): 1 | -1 => { const u = Math.min(g / FPS, morte(a.id)); if (a.face) return passo(a.face, u, 1); const w = v(a, u); if (Math.abs(w) > 4) return w > 0 ? 1 : -1; const alvo = tiros.filter((x) => x.de === a.id).find((x) => x.s >= u - 0.3) ?? tiros.find((x) => x.em === a.id && x.s >= u - 0.3), o = atores.find((b) => b.id === (alvo?.de === a.id ? alvo?.em : alvo?.de)) ?? atores.find((b) => b.id !== a.id); return o && pos(o, u) < pos(a, u) ? -1 : 1; };
+  const vira = (a: AtorF) => (g: number): 1 | -1 => { const u = Math.max(0, Math.min(g / FPS, morte(a.id))); if (a.face) return passo(a.face, u, 1); const w = v(a, u); if (Math.abs(w) > 4) return w > 0 ? 1 : -1; const alvo = tiros.filter((x) => x.de === a.id).find((x) => x.s >= u - 0.3) ?? tiros.find((x) => x.em === a.id && x.s >= u - 0.3), o = atores.find((b) => b.id === (alvo?.de === a.id ? alvo?.em : alvo?.de)) ?? atores.find((b) => b.id !== a.id); return o && pos(o, u) < pos(a, u) ? -1 : 1; };
   const cam = camera(c.cam ?? [[0, {}]], t), cai = tiros.filter((x) => x.derruba), bat = Math.max(0, ...cai.map((x) => solta(t, x.s, 5))), leve = Math.max(0, ...tiros.filter((x) => !x.derruba).map((x) => solta(t, x.s, 3)));
-  const seg = atores.find((a) => a.id === c.segue), Lugar = {fabrica: <Fabrica clima={c.clima} festa={c.festa} />, campo: <Campo clima={c.clima} festa={c.festa} />, praca: <Praca clima={c.clima} festa={c.festa} placa={c.placa} />, morro: <Morro />}[c.lugar ?? 'morro'];
+  const seg = atores.find((a) => a.id === c.segue), Lugar = {fabrica: <Fabrica clima={c.clima} festa={c.festa} />, campo: <Campo clima={c.clima} festa={c.festa} />, praca: <Praca clima={c.clima} festa={c.festa} placa={c.placa} />, morro: <Morro />, quarto: <Quarto />}[c.lugar ?? 'morro'];
   const mao = (a: AtorF, u: number): [number, number] => { const lado = vira(a)(u * FPS), ac = acao(a)(u * FPS); return [pos(a, u) + lado * 145 * (a.s ?? 1), (ac === 'agacha' ? -150 : -200) * (a.s ?? 1) + alto(a, u)]; };
   return (
     <>
@@ -144,7 +144,7 @@ export const Filme: React.FC<{m: FilmeF}> = ({m}) => {
       <AbsoluteFill style={{filter: 'saturate(1.2) contrast(1.06)'}}>{m.cenas.map((c, i) => { const n = Math.round(c.seg * FPS), at = de; de += n; if (i) cortes.push(at); return <Sequence key={i} from={at} durationInFrames={n}><Cena c={c} /></Sequence>; })}</AbsoluteFill>
       <AbsoluteFill style={{background: 'radial-gradient(120% 78% at 50% 46%, transparent 62%, rgba(8,8,24,.42))'}} />
       {cortes.filter((c) => f >= c && f < c + 5).map((c) => <Clarao key={c} at={c} dur={4} />)}
-      <Legenda itens={(m.legendas ?? []).map(([a, b, s]) => [Math.round(a * FPS), Math.round(b * FPS), s])} />
+      <Legenda y={(q) => { let ini = 0; for (const c of m.cenas) { const n = Math.round(c.seg * FPS), g = q - ini; if (g < n) return c.narrador && g >= c.narrador.s * FPS && g < c.narrador.ate * FPS ? 1040 : 1512; ini += n; } return 1512; }} itens={(m.legendas ?? []).map(([a, b, s]) => [Math.round(a * FPS), Math.round(b * FPS), s])} />
     </AbsoluteFill>
   );
 };

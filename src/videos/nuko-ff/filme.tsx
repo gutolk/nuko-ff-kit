@@ -5,9 +5,9 @@
  */
 import React from 'react';
 import {AbsoluteFill, Audio, Freeze, Sequence, staticFile, useCurrentFrame} from 'remotion';
-import {Cam, Clima, Mundo, Pe} from './mundo';
-import {Acao, K, Rosto, SKINS, Visual} from './cria';
-import {Abate, Ator, Caixa, Cascas, Clarao, Dano, Emblema, FaixaNome, Gelo, Legenda, Poeira, Riscos, SOM, Tarja, Tiro, vai} from './efeitos';
+import {Adesivo, Cam, Clima, Mundo, Pe} from './mundo';
+import {Acao, Cria, ELENCO, K, pose, poseSuave, Rosto, SKINS, Visual} from './cria';
+import {Abate, Ator, Caixa, Cascas, Clarao, Dano, Emblema, FaixaNome, Gelo, Legenda, Poeira, Riscos, SOM, Tarja, Tiro, Titulo, Trava, vai} from './efeitos';
 import {Campo, Fabrica, Morro, Praca} from './praca';
 import {batidasVolta, Volta, VoltaF} from './volta';
 
@@ -31,6 +31,12 @@ export type CenaF = {
   cam?: Passos<Cam>; segue?: string; atores?: AtorF[]; tiros?: TiroF[];
   gelo?: {s: number; x: number; z?: number; quebra?: number; golpes?: number[]; giro?: number; skin?: 'gelo' | 'rubro'}[];
   fala?: {s: number; ate: number; de: string; texto: string}[]; nome?: {s: number; ate: number; texto: string; cor: [string, string]; borda: string};
+  /** quem viveu o momento, em primeiro plano, na frente da cena (busto grande embaixo). É sempre o mesmo personagem do canal: `liso` por padrão. Tempo do filme. */
+  narrador?: {s: number; ate: number; skin?: Visual; x?: number; esc?: number; acao?: Passos<Acao>; rosto?: Passos<Rosto>; olha?: [number, number]};
+  /** título de capa no alto, desde o quadro 0: [[texto, cor], …]. */
+  titulo?: {ate: number; linhas: [string, string?][]};
+  /** a internet trava: a imagem para em `s`, o som e a história seguem, e ela volta em `ate` já com tudo resolvido. */
+  trava?: {s: number; ate: number};
   /** capim desfocado na frente da câmera, para dar profundidade. */
   frente?: boolean; tela?: React.ReactNode; mundo?: React.ReactNode; som?: [number, string, number?][];
 };
@@ -68,6 +74,13 @@ const Fala: React.FC<{x: number; y: number; at: number; ate: number; texto: stri
 };
 /** Capim grande e desfocado colado na lente. */
 const Frente: React.FC = () => { const f = useCurrentFrame(); return <svg width={1080} height={1920} style={{position: 'absolute', filter: 'blur(9px)'}}>{[[-60, 0], [130, 1], [960, 2], [1130, 3]].map(([x, i]) => <g key={i} transform={`translate(${x} 1960) rotate(${Math.sin(f / 19 + i) * 3 + (i < 2 ? 10 : -10)}) scale(${1.15 + (i % 2) * 0.3})`}>{[-46, -22, 4, 27, 50].map((a, j) => <path key={a} d="M -20 0 Q -16 -220 26 -400 Q 20 -200 24 0 Z" fill={j % 2 ? '#2f4a1c' : '#3f6126'} transform={`rotate(${a * 0.55})`} />)}</g>)}</svg>; };
+
+/** O personagem do canal dentro do momento: busto em primeiro plano, olhando para o lance. */
+const NaFrente: React.FC<{n: NonNullable<CenaF['narrador']>}> = ({n}) => {
+  const f = useCurrentFrame(), a = n.s * FPS, b = n.ate * FPS; if (f < a || f >= b) return null;
+  const k = n.s === 0 ? 0 : vai(f, a, a + 7, 1, 0), e = n.esc ?? 2.2, t = f / FPS, troca = Math.max(0, ...(n.rosto ?? []).filter(([s]) => s > 0).map(([s]) => solta(t, s, 4))), ros = passo(n.rosto, t, 'normal' as Rosto);
+  return <svg width={1080} height={1920} style={{position: 'absolute'}}><g transform={`translate(${n.x ?? 540} ${1496 + 208 * e + 900 * k - 46 * troca}) scale(${e * (1 - 0.05 * troca)} ${e * (1 + 0.09 * troca)}) rotate(${Math.sin(f / 11) * 1.2 + (ros === 'susto' ? Math.sin(f * 1.9) * 0.9 : 0)})`}><Adesivo id="nafrente" volume r={5}><Cria id="nafrente" v={n.skin ?? ELENCO.liso} p={n.acao ? poseSuave((g) => passo(n.acao, g / FPS, 'parado' as Acao), f, 3) : pose('parado', f, 3)} f={f} rosto={ros} olha={n.olha ?? [0, -0.8]} seed={3} /></Adesivo></g></svg>;
+};
 
 const Palco: React.FC<{c: CenaF}> = ({c}) => {
   const f = useCurrentFrame(), t = f / FPS, tiros = c.tiros ?? [], atores = c.atores ?? [];
@@ -113,10 +126,11 @@ const Cena: React.FC<{c: CenaF}> = ({c}) => {
   const f = useCurrentFrame(), r = React.useMemo(() => relogio(c), [c]), S = (s: number, som: string, v = 0.5) => <Sequence key={`${som}${s}`} from={saida(r, s)} durationInFrames={90}><Audio src={staticFile(`nuko/sfx/${som}.wav`)} volume={v} /></Sequence>;
   return (
     <>
-      <Freeze frame={r[Math.min(f, r.length - 1)]}>{c.volta ? <Volta v={c.volta} /> : <Palco c={c} />}</Freeze>
+      <Freeze frame={r[Math.min(c.trava && f >= c.trava.s * FPS && f < c.trava.ate * FPS ? Math.round(c.trava.s * FPS) : f, r.length - 1)]}>{c.volta ? <Volta v={c.volta} /> : <Palco c={c} />}</Freeze>
       {c.volta && batidasVolta(c.volta).map((s, i, l) => S(s, i === l.length - 1 ? SOM.sniper : SOM.geloSobe, i === l.length - 1 ? 0.5 : 0.3))}
       {(c.tiros ?? []).filter((k) => k.derruba && k.conta).map((k) => <Abate key={k.s} at={saida(r, k.s)} conta={k.conta} />)}{(c.tiros ?? []).filter((k) => k.selo).map((k) => <Emblema key={k.s} at={saida(r, k.s)} texto={k.selo!} />)}
       {c.nome && f < c.nome.ate * FPS && <FaixaNome at={c.nome.s * FPS} nome={c.nome.texto} cor={c.nome.cor} borda={c.nome.borda} />}{c.tela}
+      {c.trava && <Trava at={Math.round(c.trava.s * FPS)} ate={Math.round(c.trava.ate * FPS)} />}{c.narrador && <NaFrente n={c.narrador} />}{c.titulo && <Titulo ate={c.titulo.ate * FPS} linhas={c.titulo.linhas} />}
       {(c.tiros ?? []).map((k, i) => <React.Fragment key={i}>{S(k.s - 0.1, k.derruba ? SOM.sniper : SOM.tiro, k.derruba ? 0.55 : 0.42)}{k.derruba && S(k.s, `ff-capa-${1 + (i % 4)}`, 0.8)}{k.lento && S(Math.max(0, k.s - 0.45), 'ff-lento', 0.7)}</React.Fragment>)}
       {(c.gelo ?? []).map((g, i) => <React.Fragment key={i}>{S(g.s, SOM.geloSobe, 0.55)}{g.quebra !== undefined && S(g.quebra, SOM.geloQuebra, 0.45)}</React.Fragment>)}{(c.som ?? []).map(([s, n, v]) => S(s, n, v))}
     </>

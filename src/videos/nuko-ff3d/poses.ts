@@ -6,7 +6,7 @@ export type Pose3 = {mD: P3; mE: P3; pD: P3; pE: P3; quadril?: P3; /** tronco: f
 const S = Math.sin, C = Math.cos, A = Math.abs;
 export const pose3 = (n: Acao | Acao3, t: number, seed = 1): Pose3 => {
   const r = S((t + seed * 13) / 7.5), a = t * 0.62 + seed;
-  const base: Pose3 = {mD: [-0.82, 1.22 + r * 0.02, 0.16], mE: [0.82, 1.22 + r * 0.02, 0.16], pD: [-0.3, 0, 0], pE: [0.3, 0, 0.04], quadril: [r * 0.02, r * 0.022, 0], tronco: [0, 0, r * 0.014], cabeca: [r * 0.02, 0, -r * 0.03]};
+  const base: Pose3 = {mD: [-0.98, 1.16 + r * 0.035, 0.2], mE: [0.98, 1.16 + r * 0.035, 0.2], pD: [-0.36, 0, 0], pE: [0.36, 0, 0.05], quadril: [r * 0.03, r * 0.035, 0], tronco: [0, S((t + seed * 5) / 19) * 0.05, r * 0.024], cabeca: [r * 0.03, S((t + seed * 5) / 23) * 0.08, -r * 0.05]};
   switch (n as string) {
     case 'corre': { const s = S(a), c = C(a); return {mD: [-0.62, 1.6 + 0.24 * A(s), 0.75 * s], mE: [0.62, 1.6 + 0.24 * A(s), -0.75 * s], pD: [-0.22, Math.max(0, c) * 0.55, -0.78 * s], pE: [0.22, Math.max(0, -c) * 0.55, 0.78 * s], quadril: [0, 0.13 * A(c) - 0.08, 0], tronco: [0.24, s * 0.22, 0], cabeca: [-0.12, -s * 0.14, 0]}; }
     case 'anda': { const b = t * 0.3 + seed, s = S(b), c = C(b); return {mD: [-0.74, 1.3, 0.42 * s], mE: [0.74, 1.3, -0.42 * s], pD: [-0.24, Math.max(0, c) * 0.24, -0.46 * s], pE: [0.24, Math.max(0, -c) * 0.24, 0.46 * s], quadril: [s * 0.05, 0.05 * A(c) - 0.03, 0], tronco: [0.04, s * 0.12, -s * 0.05], cabeca: [0, -s * 0.08, s * 0.05]}; }

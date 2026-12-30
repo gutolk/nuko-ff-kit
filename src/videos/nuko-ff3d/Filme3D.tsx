@@ -6,7 +6,7 @@ import React from 'react';
 import * as THREE from 'three';
 import {AbsoluteFill, Audio, Sequence, staticFile, useCurrentFrame} from 'remotion';
 import {ELENCO, Rosto, SKINS, Visual} from '../nuko-ff/cria';
-import {Abate, Clarao, Emblema, FaixaNome, Legenda, Riscos, SOM, Tarja, Titulo, Trava, vai} from '../nuko-ff/efeitos';
+import {Abate, Clarao, Emblema, FaixaNome, Riscos, SOM, Tarja, Titulo, Trava, vai} from '../nuko-ff/efeitos';
 import {CenaF, FPS, relogio} from '../nuko-ff/filme';
 import type {Cam} from '../nuko-ff/mundo';
 import {Boneco} from './boneco';
@@ -14,6 +14,7 @@ import type {Acao3, Ator3, Cena3, Filme3F, Lugar3, Passos, P3, Vivo} from './con
 import {abate3, bocaDoCano, caixa3, gelo3, itemNaMao, objeto3, poeira3, tiro3} from './efeitos3d';
 import {LUGARES} from './lugares';
 import {pose3Suave} from './poses';
+import {arLivre} from './lugares/comum';
 import {bola, K, solta as soltaTudo, V} from './toon';
 
 const W = 1080, H = 1920, LENTE = 40, FOCO = H / 2 / Math.tan((LENTE * Math.PI) / 360), U = 100;
@@ -64,12 +65,12 @@ class Montada {
   s = new THREE.Scene(); cam = new THREE.PerspectiveCamera(); k: Contas; lugar: Lugar3; gente: {a: Ator3; b: Boneco; seed: number}[]; vivos: Vivo[] = []; narra?: Boneco; sol: THREE.DirectionalLight; ceu: THREE.Mesh; frente = new THREE.Scene(); camN = new THREE.PerspectiveCamera(LENTE, W / H, 0.1, 60);
   constructor(public c: Cena3) {
     if (c.volta) throw new Error('`volta` é do motor antigo. No 3D, faça um plano curto por ano, com `titulo`.'); if (!LUGARES[c.lugar ?? 'morro']) throw new Error(`lugar "${c.lugar}" não existe. Use: ${Object.keys(LUGARES).join(', ')}`);
-    const k = (this.k = contas(c)), s = this.s, l = (this.lugar = LUGARES[c.lugar ?? 'morro']({clima: c.clima, festa: c.festa, placa: c.placa})); s.add(l.grupo, this.cam); this.abre();
+    const k = (this.k = contas(c)), s = this.s, l = (this.lugar = LUGARES[c.lugar ?? 'morro']({clima: c.clima, festa: c.festa, placa: c.placa})); s.add(l.grupo, this.cam); if (c.lugar !== 'quarto') s.add(arLivre(l.luz, c.clima)); this.abre();
     const [cs, fs, ps] = l.luz.sol, sol = (this.sol = new THREE.DirectionalLight(cs, fs)); sol.position.set(...ps); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, {left: -11, right: 11, top: 11, bottom: -11, near: 0.5, far: 60}); sol.shadow.normalBias = 0.035; sol.shadow.radius = 2.5; s.add(sol, sol.target, new THREE.HemisphereLight(...l.luz.hemi)); s.fog = new THREE.Fog(...l.luz.neblina);
     const [a, b, d] = l.luz.ceu.map((x) => new THREE.Color(x)), nv = new THREE.Color(l.luz.nuvem ?? '#fff');
-    this.ceu = new THREE.Mesh(bola(180, 32), new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, fog: false, uniforms: {a: {value: a}, b: {value: b}, d: {value: d}, n: {value: nv}, t: {value: 0}, q: {value: l.luz.nuvem ? 1 : 0}}, vertexShader: 'varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+    this.ceu = new THREE.Mesh(bola(180, 32), new THREE.ShaderMaterial({side: THREE.BackSide, depthWrite: false, fog: false, uniforms: {a: {value: a}, b: {value: b}, d: {value: d}, n: {value: nv}, t: {value: 0}, q: {value: c.clima === 'chuva' ? 1 : 0}}, vertexShader: 'varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
       fragmentShader: `varying vec3 p; uniform vec3 a,b,d,n; uniform float t,q; float h(vec2 x){ return fract(sin(dot(x,vec2(127.1,311.7)))*43758.5453); } float r(vec2 x){ vec2 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
-      void main(){ float y = p.y; vec3 c = mix(d,b,smoothstep(-.02,.2,y)); c = mix(c,a,smoothstep(.16,.62,y)); if(q>.5 && y>.01){ vec2 u = vec2(atan(p.x,-p.z)*4.2+t*.0006, y*9.); float m = r(u)*.6 + r(u*2.1+3.)*.28 + r(u*4.3+7.)*.12, e = smoothstep(.53,.57,m)*smoothstep(.02,.12,y); vec3 k = mix(n*.86+a*.1, n, smoothstep(.56,.66,m)); c = mix(c,k,e*.95); } gl_FragColor = vec4(c,1.); \n#include <colorspace_fragment>\n }`})); this.ceu.renderOrder = -10; s.add(this.ceu);
+      void main(){ float y = p.y; vec3 c = mix(d,b,smoothstep(-.02,.17,y)); c = mix(c,a,smoothstep(.13,.42,y)); if(q>.5 && y>.01){ vec2 u = vec2(atan(p.x,-p.z)*4.2+t*.0006, y*9.); float m = r(u)*.6 + r(u*2.1+3.)*.28 + r(u*4.3+7.)*.12, e = smoothstep(.53,.57,m)*smoothstep(.02,.12,y); vec3 k = mix(n*.86+a*.1, n, smoothstep(.56,.66,m)); c = mix(c,k,e*.95); } gl_FragColor = vec4(c,1.); \n#include <colorspace_fragment>\n }`})); this.ceu.renderOrder = -10; s.add(this.ceu);
     this.gente = k.atores.map((x, i) => { const v = visual(x.skin), q = new Boneco(v); if (x.arma) q.arma.add(itemNaMao(x.arma, x.texto)); s.add(q.raiz); return {a: x, b: q, seed: x.id.charCodeAt(0) + i * 3}; });
     const F = (n: number) => Math.round(n * FPS), mais = (...v: Vivo[]) => v.forEach((x) => { this.vivos.push(x); s.add(x.grupo); });
     (c.gelo ?? []).forEach((g) => mais(gelo3({x: g.x / U, z: (g.z ?? 0) / U, at: F(g.s), quebra: g.quebra === undefined ? undefined : F(g.quebra), golpes: g.golpes?.map(F), giro: g.giro, skin: g.skin}))); (c.objetos ?? []).forEach((o) => mais(objeto3({...o, x: o.x / U, z: (o.z ?? 0) / U, y: (o.y ?? 0) / U, de: o.de === undefined ? undefined : F(o.de), ate: o.ate === undefined ? undefined : F(o.ate)})));
@@ -143,6 +144,14 @@ const PorCima: React.FC<{c: Cena3}> = ({c}) => {
 };
 const comNarrador = (m: Filme3F, f: number) => { let a = 0; for (const c of m.cenas) { const n = Math.round(c.seg * FPS); if (f < a + n) return !!c.narrador && (f - a) / FPS >= c.narrador.s && (f - a) / FPS < c.narrador.ate; a += n; } return false; };
 export const duracao3 = (m: Filme3F) => m.cenas.reduce((n, c) => n + Math.round(c.seg * FPS), 0);
+/** Legenda que entra palavra por palavra, em blocos curtos, no ritmo da fala. */
+const LegendaViva: React.FC<{itens: [number, number, string][]; y: (f: number) => number}> = ({itens, y}) => {
+  const f = useCurrentFrame(), i = itens.find(([a, b]) => f >= a && f < b); if (!i) return null; let cor = false;
+  const ps = i[2].split(' ').map((p) => { if (p.startsWith('*')) cor = true; const q = {t: p.replace(/\*/g, ''), cor}; if (p.replace(/[.!?,]+$/, '').endsWith('*')) cor = false; return q; }), tot = ps.reduce((n, p) => n + p.t.length + 2, 0), dur = (i[1] - i[0]) * 0.8;
+  let t = i[0], n = 0; const bl: {t: string; cor: boolean; em: number}[][] = [[]]; ps.forEach((p) => { if (bl[bl.length - 1].length && n + p.t.length > 15) { bl.push([]); n = 0; } bl[bl.length - 1].push({...p, em: t}); n += p.t.length + 1; t += ((p.t.length + 2) / tot) * dur; });
+  const b = [...bl].reverse().find((q) => f >= q[0].em) ?? bl[0], vis = b.filter((p) => f >= p.em);
+  return <div style={{position: 'absolute', left: 40, right: 40, top: y(f), textAlign: 'center', fontFamily: 'Poppins', fontWeight: 800, fontSize: 84, lineHeight: 1.12, letterSpacing: -1, color: '#fff', WebkitTextStroke: `20px ${K}`, paintOrder: 'stroke fill', textTransform: 'uppercase', filter: `drop-shadow(0 7px 0 ${K})`}}>{vis.map((p, k) => <span key={k} style={{display: 'inline-block', margin: '0 11px', color: p.cor ? '#ffd23a' : '#fff', transform: `scale(${vai(f, p.em, p.em + 4, 0.72, 1)})`}}>{p.t}</span>)}</div>;
+};
 export const Filme3D: React.FC<{m: Filme3F}> = ({m}) => {
   let de = 0; const f = useCurrentFrame(), cortes: number[] = [];
   const cenas = m.cenas.map((c, i) => { const n = Math.round(c.seg * FPS), at = de; de += n; if (i) cortes.push(at); return <Sequence key={i} from={at} durationInFrames={n}><PorCima c={c} /></Sequence>; });
@@ -150,6 +159,6 @@ export const Filme3D: React.FC<{m: Filme3F}> = ({m}) => {
     <AbsoluteFill style={{filter: 'saturate(1.14) contrast(1.05)'}}><Tela3D m={m} /></AbsoluteFill>
     <AbsoluteFill style={{background: 'radial-gradient(120% 78% at 50% 46%, transparent 60%, rgba(20,8,30,.4))'}} />{cenas}
     {cortes.filter((c) => f >= c && f < c + 4).map((c) => <Clarao key={c} at={c} dur={3} />)}
-    <Legenda y={(q) => (comNarrador(m, q) ? 1110 : 1390)} itens={(m.legendas ?? []).map(([a, b, s]) => [Math.round(a * FPS), Math.round(b * FPS), s])} />
+    <LegendaViva y={(q) => (comNarrador(m, q) ? 1110 : 1390)} itens={(m.legendas ?? []).map(([a, b, s]) => [Math.round(a * FPS), Math.round(b * FPS), s])} />
   </AbsoluteFill>;
 };

@@ -4,13 +4,15 @@ import type {Rosto, Visual} from '../nuko-ff/cria';
 export type EstadoRosto = {rosto: Rosto; olha: [number, number]; boca: number; pisca: number};
 const TAU = Math.PI * 2;
 export const desenhaRosto = (g: CanvasRenderingContext2D, v: Visual, e: EstadoRosto) => {
-  const W = g.canvas.width, capuz = v.chapeu === 'capuz', pele = capuz ? '#17131f' : v.mascara === 'raposa' || v.mascara === 'palhaco' || v.mascara === 'sorriso' ? '#fbf7f0' : v.pele;
+  const W = g.canvas.width, capuz = v.chapeu === 'capuz', pele = capuz ? '#2a2440' : v.chapeu === 'coelho' ? v.corChapeu ?? v.pele : v.mascara === 'raposa' || v.mascara === 'palhaco' || v.mascara === 'sorriso' ? '#fbf7f0' : v.pele;
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = pele; g.fillRect(0, 0, W, W); g.setTransform(W / 1024, 0, 0, W / 1024, W / 2, W / 2); g.lineJoin = g.lineCap = 'round';
   const traco = (w: number, c = K) => { g.lineWidth = w; g.strokeStyle = c; g.stroke(); }, {rosto, olha, boca, pisca} = e, susto = rosto === 'susto', bravo = rosto === 'bravo' || rosto === 'convencido', triste = rosto === 'triste';
   if (!capuz) { g.fillStyle = escurece(pele, 0.93); g.globalAlpha = 0.55; g.beginPath(); g.ellipse(0, 640, 620, 420, 0, 0, TAU); g.fill(); g.globalAlpha = 1; }
   // bochecha
   if (!capuz && !v.mascara) for (const s of [-1, 1]) { g.fillStyle = 'rgba(232,84,72,.34)'; g.beginPath(); g.ellipse(s * 262, 150, 62, 40, 0, 0, TAU); g.fill(); }
-  const oy = 10, ox = 146, R = 104;
+  if (v.chapeu === 'coelho') { g.fillStyle = '#fbf7f0'; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(s * 96, 262, 158, 122, s * 0.3, 0, TAU); g.fill(); } g.beginPath(); g.moveTo(0, 190); g.lineTo(0, 236); traco(12); for (const s of [-1, 1]) for (let i = 0; i < 2; i++) { g.beginPath(); g.moveTo(s * 190, 232 + i * 46); g.lineTo(s * 330, 214 + i * 66); traco(9); } }
+  if (capuz) { const c = v.olho ?? '#fff'; g.fillStyle = '#4a4266'; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * 20, -470); g.lineTo(s * 210, -250); g.lineTo(s * 90, -120); g.lineTo(s * 14, -210); g.closePath(); g.fill(); traco(11); g.beginPath(); g.moveTo(s * 400, 40); g.lineTo(s * 190, 130); g.lineTo(s * 120, 330); g.lineTo(s * 330, 420); g.closePath(); g.fill(); traco(11); g.shadowColor = c; g.shadowBlur = 30; g.beginPath(); g.moveTo(s * 250, 120); g.lineTo(s * 205, 210); g.lineTo(s * 262, 250); g.lineTo(s * 214, 350); traco(13, c); g.shadowBlur = 0; } g.beginPath(); g.moveTo(-86, 300); g.lineTo(-30, 276); g.lineTo(0, 300); g.lineTo(30, 276); g.lineTo(86, 300); traco(13); }
+  const oy = 10, ox = 146, R = 110;
   for (const s of [-1, 1]) {
     g.save(); g.translate(s * (ox + (capuz ? 24 : 0)), oy);
     if (capuz || v.mascara === 'raposa') { g.scale(1.42, 1.42);
@@ -21,14 +23,14 @@ export const desenhaRosto = (g: CanvasRenderingContext2D, v: Visual, e: EstadoRo
     const ry = R * (susto ? 1.1 : 1);
     g.beginPath(); g.ellipse(0, 0, R, ry, 0, 0, TAU); g.fillStyle = '#fff'; g.fill(); g.save(); g.clip();
     g.fillStyle = 'rgba(60,70,130,.2)'; g.beginPath(); g.ellipse(0, -ry * 0.98, R * 1.3, ry * 0.5, 0, 0, TAU); g.fill();
-    const ix = olha[0] * 30, iy = -olha[1] * 28, ir = susto ? 40 : 58; g.beginPath(); g.arc(ix, iy, ir, 0, TAU); g.fillStyle = v.olho ?? '#6a4128'; g.fill(); traco(12, escurece(v.olho ?? '#6a4128', 0.45));
+    const ix = olha[0] * 30, iy = -olha[1] * 28, ir = susto ? 46 : 68; g.beginPath(); g.arc(ix, iy, ir, 0, TAU); { const q = g.createLinearGradient(0, iy - ir, 0, iy + ir); q.addColorStop(0, escurece(v.olho ?? '#7a5236', 0.55)); q.addColorStop(1, escurece(v.olho ?? '#7a5236', 1.5)); g.fillStyle = q; } g.fill(); traco(12, escurece(v.olho ?? '#6a4128', 0.45));
     g.fillStyle = K; g.beginPath(); g.arc(ix, iy, ir * 0.5, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(ix - ir * 0.36, iy - ir * 0.42, ir * 0.32, 0, TAU); g.fill(); g.beginPath(); g.arc(ix + ir * 0.4, iy + ir * 0.4, ir * 0.15, 0, TAU); g.fill();
     // pálpebra: fecha no piscar, desce de lado no bravo e no triste
-    const fecha = Math.max(pisca, rosto === 'convencido' ? 0.36 : bravo ? 0.27 : triste ? 0.24 : susto ? 0 : 0.03), inc = bravo ? s * 0.26 : triste ? -s * 0.24 : 0; g.rotate(inc); g.fillStyle = v.mascara === 'ninja' && v.chapeu ? pele : pele; g.fillRect(-200, -260, 400, 260 - ry + 2 * ry * fecha); g.beginPath(); g.moveTo(-200, -ry + 2 * ry * fecha); g.lineTo(200, -ry + 2 * ry * fecha); traco(13); if (rosto === 'feliz') { g.fillStyle = pele; g.beginPath(); g.ellipse(0, ry * 1.28, R * 1.25, ry * 0.78, 0, 0, TAU); g.fill(); traco(13); } g.restore();
+    const fecha = Math.max(pisca, rosto === 'convencido' ? 0.36 : bravo ? 0.27 : triste ? 0.24 : susto ? 0 : 0.03), inc = bravo ? s * 0.26 : triste ? -s * 0.24 : 0; g.rotate(inc); g.fillStyle = v.mascara === 'ninja' && v.chapeu ? pele : pele; g.fillRect(-200, -260, 400, 260 - ry + 2 * ry * fecha); g.beginPath(); g.moveTo(-200, -ry + 2 * ry * fecha); g.lineTo(200, -ry + 2 * ry * fecha); traco(13);  g.restore();
     g.beginPath(); g.ellipse(0, 0, R, ry, 0, 0, TAU); traco(15); g.restore();
   }
   // sobrancelha
-  if (!capuz && v.mascara !== 'raposa' && v.mascara !== 'sorriso' && v.oculos !== 'esqui' && v.oculos !== 'escuro') for (const s of [-1, 1]) { const y = -150 - (susto ? 52 : rosto === 'feliz' ? 34 : 0), i = bravo ? 38 : triste ? -34 : susto ? -14 : 12; g.beginPath(); g.moveTo(s * 62, y + i); g.quadraticCurveTo(s * 140, y - 26, s * 226, y - i * 0.5 + 6); traco(36, v.cabelo ? escurece(v.cabelo, 0.8) : K); }
+  if (!capuz && v.mascara !== 'raposa' && v.mascara !== 'sorriso' && v.oculos !== 'esqui' && v.oculos !== 'escuro') for (const s of [-1, 1]) { const y = -150 - (susto ? 52 : rosto === 'feliz' ? 34 : 0), i = bravo ? 38 : triste ? -34 : susto ? -14 : 12; g.beginPath(); g.moveTo(s * 62, y + i); g.quadraticCurveTo(s * 140, y - 26, s * 226, y - i * 0.5 + 6); traco(42, v.cabelo ? escurece(v.cabelo, 0.8) : K); }
   // boca
   if (!capuz && !(v.mascara && v.mascara !== 'palhaco') && !v.barba) {
     const y = 262, ab = Math.max(boca * 1.25, rosto === 'feliz' ? 0.8 : susto ? 0.9 : 0);

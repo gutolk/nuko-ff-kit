@@ -1,6 +1,6 @@
 /** Cabeça, cabelo, chapéu, máscara e óculos. Centro da cabeça em y = 0,92; raio perto de 0,98. */
 import * as THREE from 'three';
-import {bola, caixa, capsula, escurece, K, peca, pintura, sorte, tinta, V} from './toon';
+import {bola, caixa, capsula, escurece, K, pano, peca, pintura, sorte, tinta, V} from './toon';
 import type {Visual} from '../nuko-ff/cria';
 export const RC = {x: 1.0, y: 0.93, z: 0.94, cy: 0.9};
 type Mola = (f: number, mexe: number) => void;
@@ -16,10 +16,10 @@ export const montaCabeca = (v: Visual, rosto: THREE.Texture): {grupo: THREE.Grou
   const g = new THREE.Group(), molas: Mola[] = [], capuz = v.chapeu === 'capuz', fechado = capuz || v.chapeu === 'coelho' || v.chapeu === 'dino' || v.chapeu === 'bobo';
   g.add(emCima(peca(formaCabeca(), tinta('#ffffff', {map: rosto, borda: 0.12})), 0, 0, 0));
   if (!fechado) for (const s of [-1, 1]) { const o = peca(bola(0.2, 18), v.pele); o.scale.set(0.6, 1, 0.8); g.add(emCima(o, s * 1.0, -0.06, 0)); }
-  if (!capuz && !v.mascara) { const n = peca(bola(0.1, 16), escurece(v.pele, 0.96), 0.7); n.scale.set(1.1, 0.95, 0.9); g.add(emCima(n, 0, -0.17, 0.95)); }
-  const cor = v.cabelo ? tinta(v.cabelo, {borda: 0.3}) : null;
+  if (!capuz && !v.mascara) { const n = peca(bola(0.125, 18), v.chapeu === 'coelho' ? '#2b2740' : v.pele, 0.9); n.scale.set(v.chapeu === 'coelho' ? 0.8 : 1.08, v.chapeu === 'coelho' ? 0.6 : 1, 0.9); g.add(emCima(n, 0, -0.17, 0.95)); }
+  const cor = v.cabelo ? tinta('#fff', {borda: 0.3, map: pano(v.cabelo, 'cabelo', 5)}) : null;
   if (cor && !v.chapeu) {
-    if (v.corte === 'cacho') { for (let i = 0; i < 74; i++) { const y = 1 - (i / 74) * 1.28, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996, x = Math.cos(a) * r, z = Math.sin(a) * r; if (z > 0.25 && y < 0.5) continue; const k = 0.27 + 0.09 * sorte(i), b = peca(bola(k, 14), cor); g.add(emCima(b, x * 1.0, y * 0.98 + 0.06, z * 0.94 - 0.04)); } }
+    if (v.corte === 'cacho') { for (let i = 0; i < 52; i++) { const y = 1 - (i / 52) * 1.28, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996, x = Math.cos(a) * r, z = Math.sin(a) * r; if (z > 0.25 && y < 0.5) continue; const k = 0.33 + 0.12 * sorte(i), b = peca(bola(k, 16), cor); b.rotation.set(sorte(i) * 6, sorte(i + 9) * 6, 0); g.add(emCima(b, x * 1.0, y * 0.98 + 0.06, z * 0.94 - 0.04)); } }
     if (v.corte === 'curto' || v.corte === 'coque') { const t = touca(v.cabelo!, 1.07, Math.PI * 0.52, 0.2); t.rotation.x = -0.42; g.add(emCima(t, 0, 0.02, -0.03)); for (let i = 0; i < 6; i++) { const m = mecha(cor, 0.26, 0.5, 0.2); aponta(m, V(-0.7 + i * 0.28, -0.55, 0.5)); g.add(emCima(m, -0.62 + i * 0.25, 0.72 - Math.abs(i - 2.5) * 0.06, 0.62)); } }
     if (v.corte === 'coque') { const b = peca(bola(0.36, 22), cor); g.add(emCima(b, 0, 1.12, -0.12)); }
     if (v.corte === 'espeto') { const t = touca(v.cabelo!, 1.05, Math.PI * 0.5, 0.2); t.rotation.x = -0.5; g.add(emCima(t, 0, 0.02, -0.04)); for (let i = 0; i < 42; i++) { const y = 1 - (i / 42) * 1.05, r = Math.sqrt(Math.max(0, 1 - y * y)), a = i * 2.39996, x = Math.cos(a) * r, z = Math.sin(a) * r; if (z > 0.45 && y < 0.55) continue; const m = mecha(cor, 0.27, 0.62 + 0.3 * sorte(i), 0.12); aponta(m, V(x * 1.1, y + 0.55, z * 0.9 - 0.1)); g.add(emCima(m, x * 0.88, y * 0.86, z * 0.84)); } }
@@ -28,12 +28,12 @@ export const montaCabeca = (v: Visual, rosto: THREE.Texture): {grupo: THREE.Grou
   const cc = v.corChapeu ?? '#2b2740';
   if (fechado) {
     // capuz: casca com abertura redonda na frente e beirada grossa
-    const casca = new THREE.SphereGeometry(1, 48, 30, 0, Math.PI * 2, 0.95, Math.PI - 0.95).rotateX(Math.PI / 2 - 0.02).scale(RC.x * 1.13, RC.y * 1.15, RC.z * 1.12); g.add(emCima(peca(casca, tinta(cc, {lado: THREE.DoubleSide, brilho: 0.14})), 0, 0.03, -0.05));
-    const aro = peca(new THREE.TorusGeometry(0.925, 0.085, 12, 44), escurece(cc, 0.82)); aro.scale.set(1.0, 1.02, 1); g.add(emCima(aro, 0, 0.03, 0.6));
+    const casca = new THREE.SphereGeometry(1, 48, 30, 0, Math.PI * 2, 1.28, Math.PI - 1.28).rotateX(Math.PI / 2 - 0.02).scale(RC.x * 1.13, RC.y * 1.15, RC.z * 1.12); g.add(emCima(peca(casca, tinta(cc, {lado: THREE.DoubleSide, brilho: 0.14})), 0, 0.03, -0.05));
+    const aro = peca(new THREE.TorusGeometry(1.085, 0.1, 12, 48), escurece(cc, 0.82)); aro.scale.set(1.0, 1.02, 1); g.add(emCima(aro, 0, 0.04, 0.27));
     if (v.chapeu === 'coelho') for (const s of [-1, 1]) { const o = new THREE.Group(), fora = peca(capsula(0.25, 0.86), cc), dentro = new THREE.Mesh(capsula(0.13, 0.7), tinta('#f7a3b4')); fora.scale.z = 0.55; fora.position.y = 0.62; dentro.position.set(0, 0.6, 0.1); dentro.scale.z = 0.5; o.add(fora, dentro); g.add(emCima(o, s * 0.42, 0.88, -0.08)); molas.push((f, m) => o.rotation.set(-0.1 - m * 0.35 + 0.05 * Math.sin(f / 6 + s), 0, -s * (0.16 + 0.04 * Math.sin(f / 9)))); }
     if (v.chapeu === 'dino') for (let i = 0; i < 6; i++) { const a = 0.9 - i * 0.42, m = mecha(tinta(v.detalhe ?? '#ffd23a'), 0.2, 0.42, 0); aponta(m, V(0, Math.cos(a), Math.sin(a))); g.add(emCima(m, 0, Math.cos(a) * 1.04, Math.sin(a) * 1.02 - 0.05)); }
     if (v.chapeu === 'bobo') for (const s of [-1, 1]) { const o = new THREE.Group(), m = mecha(tinta(s > 0 ? cc : v.detalhe ?? '#ffc42e'), 0.42, 1.25, 0); aponta(m, V(s * 0.9, 0.62, 0)); const b = peca(bola(0.15, 14), '#ffc42e'); b.position.set(s * 1.05, 0.72, 0); o.add(m, b); g.add(emCima(o, s * 0.35, 0.72, -0.05)); molas.push((f, k) => { o.rotation.z = -s * (0.12 + k * 0.2 + 0.07 * Math.sin(f / 5 + s)); }); }
-    if (capuz && v.cabelo) for (let i = 0; i < 9; i++) { const o = new THREE.Group(), m = mecha(tinta(v.cabelo, {brilho: 0.2}), 0.12, 1.15 + 0.4 * sorte(i), -0.5); o.add(m); const a = -0.75 + i * 0.19; o.rotation.set(-0.5 - 0.35 * sorte(i + 9), 0, a); g.add(emCima(o, a * 0.3, 0.98, -0.3)); molas.push((f, k) => { o.rotation.x = -0.5 - 0.35 * sorte(i + 9) - k * 0.4 + 0.07 * Math.sin(f / 6 + i); }); }
+    if (capuz && v.cabelo) for (let i = 0; i < 9; i++) { const o = new THREE.Group(), m = mecha(cor!, 0.15, 1.25 + 0.5 * sorte(i), -0.5); o.add(m); const a = -0.75 + i * 0.19; o.rotation.set(-0.5 - 0.35 * sorte(i + 9), 0, a); g.add(emCima(o, a * 0.3, 0.98, -0.3)); molas.push((f, k) => { o.rotation.x = -0.5 - 0.35 * sorte(i + 9) - k * 0.4 + 0.07 * Math.sin(f / 6 + i); }); }
   }
   if (v.chapeu === 'bone' || v.chapeu === 'tras') { const h = new THREE.Group(), t = touca(cc, 1.1, Math.PI * 0.47, 0.12); h.add(t); const aba = peca(new THREE.CylinderGeometry(0.72, 0.72, 0.09, 30, 1, false, -Math.PI / 2, Math.PI).scale(1.05, 1, 1.12), escurece(cc, 0.9)); aba.position.set(0, 0.12, 0.72); aba.rotation.x = 0.1; h.add(aba); const bt = peca(bola(0.09, 12), escurece(cc, 0.8)); bt.position.y = 1.04; h.add(bt); h.rotation.set(-0.16, v.chapeu === 'tras' ? Math.PI : 0, 0); if (v.chapeu === 'tras') h.rotation.x = 0.14; g.add(emCima(h, 0, 0.12, 0)); }
   if (v.chapeu === 'gorro') { const t = touca(cc, 1.1, Math.PI * 0.46); g.add(emCima(t, 0, 0.12, -0.02)); const b = peca(new THREE.TorusGeometry(1.03, 0.15, 14, 44), v.detalhe ?? '#fff'); b.rotation.x = Math.PI / 2; g.add(emCima(b, 0, 0.26, -0.02)); const p = peca(bola(0.24, 16), v.detalhe ?? '#fff'); g.add(emCima(p, 0, 1.3, -0.02)); }

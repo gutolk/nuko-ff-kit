@@ -16,7 +16,7 @@ export const tinta = (cor: string, o: OpTinta = {}) => {
     s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', `
       { vec3 vd = normalize(vViewPosition); float fr = 1.0 - max(0.0, dot(normal, vd)); float cima = clamp(normal.y * .6 + .55, 0., 1.);
         outgoingLight += diffuseColor.rgb * vec3(1.0,.93,.8) * smoothstep(.62,.74,fr) * cima * ${b.toFixed(3)};
-        ${g ? `vec3 h = normalize(vd + normalize(vec3(-.45,.8,.5))); outgoingLight += vec3(1.0) * smoothstep(.978,.984,dot(normal,h)) * ${g.toFixed(3)};` : ''} }
+        ${g ? `vec3 h = normalize(vd + normalize(vec3(-.45,.8,.5))); outgoingLight += vec3(1.0) * smoothstep(.989,.992,dot(normal,h)) * ${g.toFixed(3)};` : ''} }
       #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => `t${b}|${g}`;
@@ -27,9 +27,9 @@ const contornos = new Map<string, THREE.ShaderMaterial>();
 export const matContorno = (esp = 1, cor = K) => {
   const k = `${esp}|${cor}`; let m = contornos.get(k);
   if (!m) {
-    m = new THREE.ShaderMaterial({side: THREE.BackSide, uniforms: {esp: {value: esp}, cor: {value: new THREE.Color(cor)}},
-      vertexShader: 'uniform float esp; void main(){ vec4 p = modelViewMatrix * vec4(position,1.); vec3 n = normalize(normalMatrix * normal); float d = clamp(-p.z, 3., 26.); p.xyz += n * esp * (.008 + .0024 * d); gl_Position = projectionMatrix * p; }',
-      fragmentShader: 'uniform vec3 cor; void main(){ gl_FragColor = vec4(cor,1.); \n#include <colorspace_fragment>\n }'});
+    m = new THREE.ShaderMaterial({side: THREE.BackSide, fog: true, uniforms: {...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), esp: {value: esp}, cor: {value: new THREE.Color(cor)}},
+      vertexShader: 'uniform float esp; \n#include <fog_pars_vertex>\n void main(){ vec4 p = modelViewMatrix * vec4(position,1.); vec3 n = normalize(normalMatrix * normal); float d = clamp(-p.z, 3., 26.); p.xyz += n * esp * (.008 + .0024 * d); gl_Position = projectionMatrix * p; vec4 mvPosition = p; \n#include <fog_vertex>\n }',
+      fragmentShader: 'uniform vec3 cor; \n#include <fog_pars_fragment>\n void main(){ gl_FragColor = vec4(cor,1.); \n#include <colorspace_fragment>\n#include <fog_fragment>\n }'});
     contornos.set(k, m);
   }
   return m;

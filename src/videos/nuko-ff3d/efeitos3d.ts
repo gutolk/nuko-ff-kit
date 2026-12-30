@@ -1,0 +1,84 @@
+/** Armas, objetos na mão, gelo, tiro, abate, poeira e caixa em 3D. Desenho nosso. `f` é sempre o quadro da HISTÓRIA da cena. */
+import * as THREE from 'three';
+import {bola, caixa, capsula, escurece, K, peca, pintura, sorte, tinta, V} from './toon';
+import type {Item3, P3, Vivo} from './contrato';
+export {objeto3} from './objetos';
+const salta = (t: number, n = 6) => { if (t <= 0) return 0; const u = Math.min(1, t / n) - 1; return 1 + 2.7 * u * u * u + 1.7 * u * u; };
+const luz = (cor: string, op = 1) => new THREE.MeshBasicMaterial({color: cor, transparent: op < 1, opacity: op, fog: false});
+const p = (g: THREE.Group, o: THREE.Object3D, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { o.position.set(x, y, z); o.rotation.set(rx, ry, rz); g.add(o); return o; };
+const tubo = (r: number, l: number, cor: string | THREE.Material, c = 1) => peca(new THREE.CylinderGeometry(r, r, l, 16).rotateX(Math.PI / 2), cor, c);
+
+/** Objeto na mão: cano apontando para +z, cabo na origem. */
+export const itemNaMao = (tipo: Item3, texto = ''): THREE.Object3D => {
+  const g = new THREE.Group();
+  if (tipo === 'ouro') {
+    const a = tinta('#ffc22e', {brilho: 0.6}), e = '#7a4b0c';
+    p(g, peca(caixa(0.24, 0.32, 1.05, 0.07), a), 0, 0.17, 0.34); p(g, peca(caixa(0.17, 0.1, 0.8, 0.04), '#fff0ad', 0.7), 0, 0.37, 0.32); p(g, tubo(0.085, 0.42, e), 0, 0.19, 1.02); p(g, tubo(0.125, 0.16, a), 0, 0.19, 1.2);
+    p(g, peca(caixa(0.17, 0.42, 0.22, 0.06), e), 0, -0.08, 0, 0.2); p(g, peca(caixa(0.16, 0.56, 0.24, 0.05), a), 0, -0.2, 0.52, -0.16); p(g, peca(caixa(0.15, 0.24, 0.44, 0.06), e), 0, 0.12, -0.4); p(g, peca(caixa(0.07, 0.13, 0.1, 0.02), e, 0.7), 0, 0.45, 0.72);
+  } else if (tipo === 'neon') {
+    const a = tinta('#f1ecff', {brilho: 0.4}), r = tinta('#8a4dff', {emissive: '#5a1fd0', ei: 0.35}), e = '#2f2748';
+    p(g, peca(caixa(0.22, 0.3, 1.25, 0.07), a), 0, 0.17, 0.4); p(g, peca(caixa(0.25, 0.09, 0.95, 0.03), r, 0.7), 0, 0.2, 0.42); p(g, tubo(0.07, 0.62, e), 0, 0.2, 1.24); p(g, tubo(0.115, 0.2, r), 0, 0.2, 1.5); p(g, tubo(0.1, 0.44, e), 0, 0.43, 0.34); p(g, tubo(0.115, 0.05, luz('#7fe9ff'), 0), 0, 0.43, 0.57);
+    p(g, peca(caixa(0.16, 0.42, 0.2, 0.06), e), 0, -0.08, 0, 0.2); p(g, peca(caixa(0.15, 0.46, 0.26, 0.05), r), 0, -0.14, 0.5, -0.2); p(g, peca(caixa(0.14, 0.32, 0.5, 0.08), a), 0, 0.08, -0.44);
+  } else if (tipo === 'celular') {
+    const c = new THREE.Group(); p(c, peca(caixa(0.56, 0.98, 0.1, 0.05), '#262a44')); p(c, new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.88), luz('#9fe6ff')), 0, 0, -0.056, 0, Math.PI); p(c, peca(caixa(0.2, 0.26, 0.04, 0.02), '#12131f', 0.6), 0.13, 0.28, 0.06); for (const y of [0.34, 0.23]) p(c, new THREE.Mesh(bola(0.045, 12), luz('#59d8ff')), 0.13, y, 0.085);
+    p(g, c, 0.17, 0.3, 0.02, 0.28);
+  } else if (tipo === 'pipoca') {
+    const t = pintura(512, 128, (q) => { for (let i = 0; i < 16; i++) { q.fillStyle = i % 2 ? '#fff' : '#e5343f'; q.fillRect(i * 32, 0, 33, 128); } }), c = new THREE.Group(); p(c, peca(new THREE.CylinderGeometry(0.4, 0.29, 0.72, 26), tinta('#fff', {map: t}))); const m = tinta('#fff2c4'); for (let i = 0; i < 20; i++) { const a = i * 2.4, r = 0.3 * Math.sqrt(sorte(i)); p(c, peca(bola(0.12 + 0.05 * sorte(i + 5), 9), m, 0.7), Math.cos(a) * r, 0.42 + 0.17 * (1 - r / 0.3) + 0.06 * sorte(i + 3), Math.sin(a) * r); } p(g, c, 0.2, 0.12, 0.16);
+  } else if (tipo === 'vassoura') { p(g, peca(capsula(0.05, 2.9), '#c98a4a'), 0, -0.1, 0); p(g, peca(caixa(0.78, 0.18, 0.2, 0.06), '#2f7df0'), 0, -1.6, 0); for (let i = 0; i < 7; i++) p(g, peca(capsula(0.055, 0.34), '#ffd23a', 0.6), -0.3 + i * 0.1, -1.86, 0, 0, 0, (i - 3) * 0.06); }
+  else if (tipo === 'cartaz') { const t = pintura(640, 440, (q) => { q.fillStyle = '#e8b070'; q.fillRect(0, 0, 640, 440); q.strokeStyle = '#c48748'; q.lineWidth = 6; for (let i = 1; i < 6; i++) { q.beginPath(); q.moveTo(0, i * 74); q.lineTo(640, i * 74 + 8); q.stroke(); } q.fillStyle = K; q.textAlign = 'center'; const l = texto.split('|'); l.forEach((s, i) => { q.font = `800 ${Math.min(150, 940 / Math.max(4, s.length))}px Poppins, sans-serif`; q.fillText(s, 320, 262 + (i - (l.length - 1) / 2) * 140); }); }), c = new THREE.Group(); p(c, peca(caixa(1.75, 1.2, 0.07, 0.03), '#d99d5c')); p(c, new THREE.Mesh(new THREE.PlaneGeometry(1.68, 1.14), tinta('#fff', {map: t, borda: 0})), 0, 0, 0.04); p(g, c, 0.34, 0.66, 0.06); }
+  else if (tipo === 'chinelo') { p(g, peca(caixa(0.4, 0.1, 0.92, 0.05), '#2f7df0'), 0, 0.1, 0.2); for (const s of [-1, 1]) p(g, peca(capsula(0.035, 0.28), '#ffd23a', 0.7), s * 0.1, 0.22, 0.32, 1.1, 0, s * 0.6); }
+  else if (tipo === 'balde') { p(g, peca(new THREE.CylinderGeometry(0.42, 0.32, 0.66, 26), '#e5343f'), 0, -0.5, 0); p(g, peca(new THREE.TorusGeometry(0.38, 0.03, 8, 24, Math.PI), '#d7dbe6', 0.7), 0, -0.2, 0); }
+  else if (tipo === 'controle') { const c = new THREE.Group(); p(c, peca(caixa(0.78, 0.36, 0.2, 0.1), '#2f3350')); for (const s of [-1, 1]) p(c, peca(bola(0.17, 14), '#2f3350'), s * 0.36, -0.12, 0); p(g, c, 0.18, 0.12, 0.12, -0.6); }
+  else if (tipo === 'trofeu') { const o = tinta('#ffc22e', {brilho: 0.7}); p(g, peca(new THREE.LatheGeometry([[0, 0], [0.3, 0], [0.26, 0.12], [0.08, 0.2], [0.08, 0.42], [0.3, 0.6], [0.4, 1.1], [0.34, 1.1], [0, 0.7]].map(([x, y]) => new THREE.Vector2(x, y)), 28), o), 0.18, 0, 0.1); for (const s of [-1, 1]) p(g, peca(new THREE.TorusGeometry(0.19, 0.045, 10, 22), o), 0.18 + s * 0.43, 0.84, 0.1); }
+  return g;
+};
+/** Ponta do cano no espaço do item. */
+export const bocaDoCano: P3 = [0, 0.19, 1.45];
+
+/** Bloco de gelo em pé: prisma lapidado, topo chanfrado para um lado. */
+const bloco = (w: number, h: number, d: number, i: number) => { const b = new THREE.BoxGeometry(1, 1, 1, 2, 3, 2), a = b.attributes.position, q = sorte(i) - 0.5; for (let k = 0; k < a.count; k++) { const y = a.getY(k) + 0.5, x = a.getX(k), z = a.getZ(k), alto = y > 0.99, meio = Math.abs(x) < 0.01 && Math.abs(z) < 0.01, e = alto ? 0.58 : 1 - 0.1 * y, bis = Math.abs(x) > 0.4 && Math.abs(z) > 0.4 ? 0.84 : 1; a.setXYZ(k, (x * e * bis + q * 0.2 * y) * w, (alto ? 1 + (meio ? 0.07 : 0) + z * q * 0.34 : y * 0.92) * h, (z * e * bis - q * 0.12 * y) * d); } const g = b.toNonIndexed(); g.computeVertexNormals(); return g; };
+const emblema = (rubro: boolean) => pintura(512, 512, (q) => { q.clearRect(0, 0, 512, 512); q.translate(256, 256); q.lineJoin = 'round'; const n = rubro ? 8 : 6, cor = rubro ? '#ffc22e' : '#ffffff'; q.beginPath(); for (let i = 0; i < n * 2; i++) { const a = (i / n) * Math.PI - Math.PI / 2, r = i % 2 ? 150 : 236; q.lineTo(Math.cos(a) * r, Math.sin(a) * r); } q.closePath(); q.fillStyle = cor; q.fill(); q.lineWidth = 18; q.strokeStyle = K; q.stroke(); q.beginPath(); q.arc(0, 0, 122, 0, 7); q.fillStyle = K; q.fill(); q.fillStyle = cor; q.beginPath(); ([[34, -96], [-58, 18], [-6, 18], [-34, 98], [60, -22], [8, -22]] as const).forEach(([x, y]) => q.lineTo(x, y)); q.closePath(); q.fill(); });
+export const gelo3 = (o: {x: number; z: number; at: number; quebra?: number; golpes?: number[]; giro?: number; skin?: 'gelo' | 'rubro'}): Vivo => {
+  const G = new THREE.Group(), par = new THREE.Group(), rub = o.skin === 'rubro', cor = rub ? ['#ec1f33', '#ff4a50', '#c4122a'] : ['#8fdcf7', '#c4f1ff', '#5fbfe6'], base = rub ? '#ff5a5a' : '#ffffff', fim = o.quebra ?? 1e9, ms = cor.map((c) => tinta(c, {brilho: 0.75, borda: 0.4})), cacos: {m: THREE.Object3D; v: P3; o: P3; w: number}[] = [], nuv: THREE.Mesh[] = [];
+  G.position.set(o.x, 0, o.z); G.rotation.y = -((o.giro ?? 26) * Math.PI) / 180; G.add(par);
+  // leque de colunas ao longo do eixo z, levemente curvado
+  [-1.45, -0.74, 0, 0.74, 1.45].forEach((z, i) => { const h = [2.5, 3.1, 3.5, 3.0, 2.55][i], b = peca(bloco(0.86, h, 0.98, i + 1), ms[i % 3]); b.position.set(-0.16 * z * z * 0.5, 0, z); b.rotation.x = z * 0.07; par.add(b); });
+  [-1.1, -0.36, 0.36, 1.1].forEach((z, i) => { for (const s of [-1, 1]) { const b = peca(bloco(0.62, 1.25 + 0.4 * sorte(i + s * 3), 0.66, i + 8), ms[(i + 1) % 3]); b.position.set(s * 0.5 - 0.1, 0, z); par.add(b); } });
+  const fx = tinta('#fff', {map: emblema(rub), borda: 0}); fx.alphaTest = 0.5; for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.25), fx); e.position.set(s * 0.53, 2.2, 0); e.rotation.y = (s * Math.PI) / 2; par.add(e); }
+  const mb = tinta(base, {borda: 0.1}); for (let i = 0; i < 13; i++) { const b = peca(new THREE.IcosahedronGeometry(0.26 + 0.12 * sorte(i), 0), mb, 0.8); b.position.set((i % 2 ? 0.62 : -0.66) + 0.1 * sorte(i + 4), 0.12, -1.8 + i * 0.3); par.add(b); }
+  const gc = [caixa(0.5, 0.42, 0.36, 0.05), new THREE.IcosahedronGeometry(0.28, 0), caixa(0.3, 0.6, 0.26, 0.05)]; for (let i = 0; i < 26; i++) { const m = peca(gc[i % 3], ms[i % 3]); m.castShadow = i % 2 === 0; G.add(m); const a = sorte(i) * 6.28, v = 1.6 + 4.4 * sorte(i + 40); cacos.push({m, o: [0.3 * (sorte(i + 7) - 0.5), 0.3 + 2.9 * sorte(i + 11), 3.2 * (sorte(i + 19) - 0.5)], v: [Math.cos(a) * v, 2.4 + 4.6 * sorte(i + 23), Math.sin(a) * v * 0.7], w: 0.55 + 0.7 * sorte(i + 31)}); }
+  const mn = tinta('#ffffff', {borda: 0}); for (let i = 0; i < 9; i++) { const m = peca(bola(0.5, 14), mn, 0.8); m.castShadow = false; G.add(m); nuv.push(m); }
+  const mr = luz('#fff'), racha = new THREE.Group(); par.add(racha); for (const s of [-1, 1]) [[0.3, 2.4, 0.7, 0.8], [-0.1, 1.7, 0.6, -0.7], [0.5, 1.1, 0.8, 0.5], [-0.6, 2.2, 0.5, 0.2]].forEach(([z, y, l, r]) => { const c = new THREE.Mesh(caixa(0.03, 0.055, l, 0.01), mr); c.position.set(s * 0.9, y, z); c.rotation.x = r; racha.add(c); });
+  return {grupo: G, poe: (f) => {
+    G.visible = f >= o.at && f < fim + 40; if (!G.visible) return; const t = f - o.at, u = f - fim, gl = (o.golpes ?? []).filter((x) => f >= x), ult = gl.length ? f - gl[gl.length - 1] : 99;
+    par.visible = u < 0; const k = salta(t, 7); par.scale.set(0.7 + 0.3 * k, Math.max(0.02, k), 0.7 + 0.3 * k); par.position.x = ult < 8 ? Math.sin(f * 2.9) * 0.09 * (1 - ult / 8) : 0; racha.visible = gl.length > 0;
+    cacos.forEach((c, i) => { c.m.visible = u >= 0; if (u < 0) return; const s = u / 30, y = Math.max(0.12, c.o[1] + c.v[1] * s - 13 * s * s), no = y <= 0.13, q = 1 - Math.exp(-s * 3.2); c.m.position.set(c.o[0] + c.v[0] * q * 0.62, y, c.o[2] + c.v[2] * q * 0.62); c.m.rotation.set(no ? i : i + s * 9, i * 2, no ? i : s * 7); c.m.scale.setScalar(c.w * (u > 28 ? Math.max(0.01, 1 - (u - 28) / 12) : 1)); });
+    const tn = u >= 0 ? u : t, lim = u >= 0 ? 16 : 13; nuv.forEach((m, i) => { m.visible = tn < lim; const a = (i / 9) * 6.28, r = (u >= 0 ? 1 : 0.8) + tn * 0.13, s = Math.max(0.01, (u >= 0 ? 1.5 : 0.95) * Math.sin(Math.min(1, (tn + 2) / lim) * Math.PI)); m.position.set(Math.cos(a) * r * 0.8, (u >= 0 ? 1.3 * sorte(i) : 0.2) + tn * 0.03, Math.sin(a) * r * 1.5); m.scale.setScalar(s * (0.6 + 0.5 * sorte(i + 3))); });
+  }};
+};
+const estrela = (n: number, r1: number, r2: number) => { const s = new THREE.Shape(); for (let i = 0; i < n * 2; i++) { const a = (i / n) * Math.PI, r = (i % 2 ? r2 : r1) * (0.8 + 0.4 * sorte(i + n)); if (i) s.lineTo(Math.cos(a) * r, Math.sin(a) * r); else s.moveTo(Math.cos(a) * r, Math.sin(a) * r); } s.closePath(); return new THREE.ShapeGeometry(s); };
+/** Disparo: clarão na boca, risco grosso de luz, fumaça, cápsulas e impacto. */
+export const tiro3 = (o: {de: P3; ate: P3; at: number; cor: string}): Vivo => {
+  const g = new THREE.Group(), a = V(...o.de), b = V(...o.ate), d = b.clone().sub(a), n = d.length(), dir = d.clone().normalize(), Q = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dir), L = Math.min(3.4, n * 0.6);
+  const fora = new THREE.Mesh(capsula(0.1, L), luz(o.cor)), dentro = new THREE.Mesh(capsula(0.048, L * 1.02), luz('#fff')), risco = new THREE.Group(); risco.add(fora, dentro); risco.quaternion.copy(Q); g.add(risco);
+  const fogo = new THREE.Group(), impacto = new THREE.Group(); [['#ff5a1e', 0.95, 0], ['#ffb52e', 0.68, 0.01], ['#fffbe0', 0.36, 0.02]].forEach(([c, r, z]) => { const m = new THREE.Mesh(estrela(9, r as number, (r as number) * 0.45), luz(c as string)); m.position.z = z as number; fogo.add(m); }); fogo.position.copy(a).addScaledVector(dir, 0.16); [[o.cor, 1.05, 0], ['#ffffff', 0.6, 0.01]].forEach(([c, r, z]) => { const m = new THREE.Mesh(estrela(8, r as number, (r as number) * 0.36), luz(c as string)); m.position.z = z as number; impacto.add(m); }); impacto.position.copy(b).addScaledVector(dir, -0.5); g.add(fogo, impacto);
+  const fum = [0, 1, 2].map((i) => { const m = new THREE.Mesh(bola(0.2, 10), new THREE.MeshBasicMaterial({color: '#fff', transparent: true, opacity: 0.55})); m.userData.i = i; g.add(m); return m; }), cap = [0, 1, 2].map((i) => { const m = peca(new THREE.CylinderGeometry(0.045, 0.045, 0.17, 8), '#ffc22e', 0.5); m.userData.i = i; g.add(m); return m; });
+  return {grupo: g, poe: (f, cam) => {
+    const t = f - o.at; g.visible = t >= 0 && t < 18; if (!g.visible) return; const q = Math.min(1, (t + 1) / 3); risco.visible = t < 4; risco.position.copy(a).addScaledVector(dir, Math.max(L / 2, Math.min(n - L / 2, n * q - L / 2)));
+    fogo.visible = t < 4; fogo.quaternion.copy(cam.quaternion); fogo.rotateZ(t * 1.1); fogo.scale.setScalar(1.15 - t * 0.2); impacto.visible = t >= 2 && t < 8; impacto.quaternion.copy(cam.quaternion); impacto.rotateZ(t * 0.7); impacto.scale.setScalar(t < 4 ? 0.7 + (t - 2) * 0.3 : Math.max(0.05, 1.3 - (t - 4) * 0.32));
+    fum.forEach((m, i) => { m.visible = t < 12; m.position.copy(a).addScaledVector(dir, 0.2 + i * 0.24 + t * 0.04); m.position.y += t * 0.045 + i * 0.06; m.scale.setScalar(0.7 + t * 0.12); (m.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 0.55 - t * 0.046); });
+    cap.forEach((m, i) => { const s = Math.max(0, t - 1 - i * 1.5) / 30; m.visible = t > 1 + i * 1.5; m.position.set(a.x - dir.x * 0.8 - dir.x * s * 1.6, Math.max(0.06, a.y - 0.1 + 1.3 * s - 11 * s * s), a.z + 0.35 + s * 2.8); m.rotation.set(s * 20 + i, i, s * 14); });
+  }};
+};
+/** Queda: estouro de bolinhas coloridas, sem sangue. */
+export const abate3 = (o: {x: number; z: number; at: number; cores: string[]}): Vivo => {
+  const g = new THREE.Group(), cs = [...o.cores, '#ffb52e', '#b06bff'], ms = cs.map((c) => tinta(c, {brilho: 0.4})), gs = [bola(0.17, 12), bola(0.11, 10), bola(0.25, 14)], bs = Array.from({length: 34}, (_, i) => { const m = peca(gs[i % 3], ms[i % ms.length], 0.8); m.castShadow = i % 3 === 0; g.add(m); const a = sorte(i + 2) * 6.28, v = 1.4 + 3.6 * sorte(i + 60); return {m, vx: Math.cos(a) * v, vz: Math.sin(a) * v * 0.8, vy: 2 + 6 * sorte(i + 80)}; });
+  const anel = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 40), new THREE.MeshBasicMaterial({color: '#fff', transparent: true, side: THREE.DoubleSide})); g.add(anel);
+  return {grupo: g, poe: (f, cam) => { const t = f - o.at; g.visible = t >= 0 && t < 46; if (!g.visible) return; const s = t / 30; bs.forEach(({m, vx, vy, vz}, i) => { const q = 1 - Math.exp(-s * 3.4), y = Math.max(0.13, 2.4 + vy * s - 11 * s * s); m.position.set(o.x + vx * q * 0.75, y, o.z + vz * q * 0.75); m.scale.setScalar(Math.min(1, 0.3 + t * 0.25) * (t > 32 ? Math.max(0.01, 1 - (t - 32) / 13) : 1) * (0.8 + 0.5 * sorte(i))); }); anel.visible = t < 8; anel.position.set(o.x, 2.5, o.z); anel.quaternion.copy(cam.quaternion); anel.scale.setScalar(0.6 + t * 0.55); (anel.material as THREE.MeshBasicMaterial).opacity = Math.max(0, 0.9 - t * 0.115); }};
+};
+export const poeira3 = (o: {x: number; z: number; at: number; dir: number}): Vivo => { const g = new THREE.Group(), m = tinta('#fff3d8', {borda: 0}), bs = [0, 1, 2].map(() => { const b = peca(bola(0.24, 12), m, 0.7); b.castShadow = false; g.add(b); return b; }); return {grupo: g, poe: (f) => { const t = f - o.at; g.visible = t >= 0 && t < 15; if (g.visible) bs.forEach((b, i) => { b.position.set(o.x + o.dir * (0.25 + i * 0.2 + t * 0.045), 0.16 + i * 0.05 + t * 0.018, o.z + (i - 1) * 0.24); b.scale.setScalar(Math.max(0.01, Math.sin(Math.min(1, (t + 2) / 16) * Math.PI) * (1 - i * 0.18))); }); }}; };
+export const caixa3 = (o: {x: number; z: number; at: number}): Vivo => {
+  const g = new THREE.Group(), c = '#2fb574'; p(g, peca(caixa(1.3, 0.72, 0.9, 0.09), c), 0, 0.4, 0); p(g, peca(caixa(1.4, 0.3, 1.0, 0.12), escurece(c, 1.2)), 0, 0.87, 0); p(g, peca(caixa(0.32, 0.34, 0.12, 0.05), '#ffc22e', 0.8), 0, 0.72, 0.5); for (const s of [-1, 1]) p(g, peca(caixa(0.13, 1.06, 1.04, 0.04), escurece(c, 0.62), 0.7), s * 0.46, 0.54, 0);
+  const feixe = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.5, 9, 24, 1, true), new THREE.MeshBasicMaterial({color: '#7dffb2', transparent: true, opacity: 0.26, side: THREE.DoubleSide, depthWrite: false})); feixe.position.y = 5; g.add(feixe); g.position.set(o.x, 0, o.z); g.rotation.y = 0.35;
+  return {grupo: g, poe: (f) => { const t = f - o.at; g.visible = t >= 0; const k = Math.max(0.01, salta(t, 8)); g.scale.set(k, k, k); (feixe.material as THREE.MeshBasicMaterial).opacity = 0.2 + 0.08 * Math.sin(f / 4); }};
+};

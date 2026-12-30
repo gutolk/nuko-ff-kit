@@ -2,7 +2,7 @@
 #
 # Para pedir um vídeo: edite pedido-render.json e envie para a main.
 #   {"composition": "NemClicou", "frames": "0-494"}      ("frames" vazio = vídeo inteiro)
-# O vídeo é feito em 6 partes ao mesmo tempo e depois juntado.
+# O vídeo é feito em 15 partes ao mesmo tempo e depois juntado.
 # Resultado: branch renders/<composição>, com o .mp4 (mudo) e o log.txt. Se quebrar, o erro está no log.txt.
 name: Render
 
@@ -22,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        n: [0, 1, 2, 3, 4, 5]
+        n: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,7 +33,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p out
-          (npm ci && node parte.mjs ${{ matrix.n }} 6) 2>&1 | tee out/log-${{ matrix.n }}.txt
+          (npm ci && node parte.mjs ${{ matrix.n }} 15) 2>&1 | tee out/log-${{ matrix.n }}.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -66,11 +66,11 @@ jobs:
         run: |
           C=$(node -p 'const c = String(JSON.parse(require("fs").readFileSync("pedido-render.json", "utf8")).composition); if (!/^[A-Za-z0-9-]{1,60}$/.test(c)) throw new Error("composition invalida"); c')
           mkdir -p entrega
-          cat partes/log-*.txt > entrega/log.txt
+          for i in $(seq 0 14); do cat partes/log-$i.txt; done > entrega/log.txt
           R=failure
           if [ "$PARTES" = success ]; then
             for i in 1 2 3; do timeout 100 npm ci --no-audit --no-fund > /dev/null 2>&1 && break; done
-            for i in 0 1 2 3 4 5; do if [ -f "partes/parte-$i.mp4" ]; then echo "file '$PWD/partes/parte-$i.mp4'"; fi; done > lista.txt
+            for i in $(seq 0 14); do if [ -f "partes/parte-$i.mp4" ]; then echo "file '$PWD/partes/parte-$i.mp4'"; fi; done > lista.txt
             timeout 100 npx --no-install remotion ffmpeg -v error -y -f concat -safe 0 -i "$PWD/lista.txt" -c copy "$PWD/entrega/$C.mp4" 2>> entrega/log.txt && R=success
           fi
           echo "resultado: $R  pedido: $(tr -d '\n' < pedido-render.json)  commit: $GITHUB_SHA" >> entrega/log.txt

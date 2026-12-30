@@ -10,7 +10,7 @@ Edite `pedido-render.json` e envie para a `main`:
 
     {"composition": "Partida", "frames": ""}
 
-`frames` vazio faz o vídeo inteiro; `"0-89"` faz um trecho. São 6 partes ao mesmo tempo, juntadas no fim. O resultado (mp4 mudo e `log.txt`) sai no branch `renders/<composição>`.
+`frames` vazio faz o vídeo inteiro; `"0-89"` faz um trecho. São 15 partes ao mesmo tempo, juntadas no fim. O resultado (mp4 mudo e `log.txt`) sai no branch `renders/<composição>`.
 
 ## Criar um vídeo
 

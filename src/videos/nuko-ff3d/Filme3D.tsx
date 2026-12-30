@@ -56,13 +56,14 @@ const contas = (c: Cena3) => {
   return {tiros, atores, acha, morte, rumo, x, z, alto, vel, vx, acao, angulo, filma, hp};
 };
 type Contas = ReturnType<typeof contas>;
-const visual = (s: Ator3['skin']): Visual => (typeof s === 'string' ? SKINS[s] : s);
+const visual = (s: Ator3['skin']): Visual => { const v = typeof s === 'string' ? SKINS[s] : s; if (!v) throw new Error(`skin "${String(s)}" não existe. Use: ${Object.keys(SKINS).join(', ')}, ELENCO ou TURMA[0 a 15]`); return v; };
 const coresDe = (v: Visual) => [v.corChapeu ?? v.cabelo ?? v.blusa, v.blusa, v.detalhe ?? '#ffc42e', '#ffffff', v.calca];
 
 /** Cena montada uma vez e reposicionada a cada quadro. */
 class Montada {
   s = new THREE.Scene(); cam = new THREE.PerspectiveCamera(); k: Contas; lugar: Lugar3; gente: {a: Ator3; b: Boneco; seed: number}[]; vivos: Vivo[] = []; narra?: Boneco; sol: THREE.DirectionalLight; ceu: THREE.Mesh; frente = new THREE.Scene(); camN = new THREE.PerspectiveCamera(LENTE, W / H, 0.1, 60);
   constructor(public c: Cena3) {
+    if (c.volta) throw new Error('`volta` é do motor antigo. No 3D, faça um plano curto por ano, com `titulo`.'); if (!LUGARES[c.lugar ?? 'morro']) throw new Error(`lugar "${c.lugar}" não existe. Use: ${Object.keys(LUGARES).join(', ')}`);
     const k = (this.k = contas(c)), s = this.s, l = (this.lugar = LUGARES[c.lugar ?? 'morro']({clima: c.clima, festa: c.festa, placa: c.placa})); s.add(l.grupo, this.cam); this.abre();
     const [cs, fs, ps] = l.luz.sol, sol = (this.sol = new THREE.DirectionalLight(cs, fs)); sol.position.set(...ps); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, {left: -11, right: 11, top: 11, bottom: -11, near: 0.5, far: 60}); sol.shadow.normalBias = 0.035; sol.shadow.radius = 2.5; s.add(sol, sol.target, new THREE.HemisphereLight(...l.luz.hemi)); s.fog = new THREE.Fog(...l.luz.neblina);
     const [a, b, d] = l.luz.ceu.map((x) => new THREE.Color(x)), nv = new THREE.Color(l.luz.nuvem ?? '#fff');
@@ -120,7 +121,7 @@ const Tela3D: React.FC<{m: Filme3F}> = ({m}) => {
   const {i, fc, g} = onde(m, relogios, f);
   React.useLayoutEffect(() => {
     if (!q.current) { const r = new THREE.WebGLRenderer({canvas: c.current!, antialias: true, preserveDrawingBuffer: true}); r.setSize(W, H, false); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; q.current = {r, i: -1}; }
-    const e = q.current; if (e.i !== i) { e.s?.fim(); e.s = m.cenas[i].volta ? undefined : new Montada(m.cenas[i]); e.i = i; }
+    const e = q.current; if (e.i !== i) { e.s?.fim(); e.s = new Montada(m.cenas[i]); e.i = i; }
     if (e.s) { e.s.poe(g, fc); e.s.pinta(e.r); } else e.r.clear();
   }, [f, g, fc, i, m]);
   React.useEffect(() => () => { q.current?.s?.fim(); q.current?.r.dispose(); q.current?.r.forceContextLoss(); q.current = null; }, []);
